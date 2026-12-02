@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import shutil
 import subprocess
@@ -27,6 +28,7 @@ NANO_PER_USD = 1_000_000_000
 HIDDEN_MODELS = frozenset({"default"})
 HELPER_EFFORT = "low"
 HELPER_DIR = "claude-helper"
+PROMPT_DIR = "claude-prompts"
 MESSAGE_BUFFER_BYTES = 64 * 1024 * 1024
 HELPER_QUESTIONS = 30
 HELPER_TIMEOUT_SECONDS = 120
@@ -172,11 +174,18 @@ def result_error(result: ResultMessage) -> str:
     return f"Claude Code stopped: {detail}"
 
 
+def _prompt_file(system: str) -> str:
+    path = agent_dir(PROMPT_DIR) / f"{hashlib.sha256(system.encode()).hexdigest()}.md"
+    if not path.exists():
+        path.write_text(system, encoding="utf-8")
+    return str(path)
+
+
 def base_options(model: str, system: str, cwd: Path, effort: str | None) -> ClaudeAgentOptions:
     return ClaudeAgentOptions(
         tools=[],
         setting_sources=[],
-        system_prompt=system,
+        system_prompt={"type": "file", "path": _prompt_file(system)},
         model=model,
         effort=effort,
         cli_path=cli_path(),
