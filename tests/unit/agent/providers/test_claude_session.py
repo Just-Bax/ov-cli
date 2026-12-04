@@ -14,6 +14,8 @@ SESSION_UUID_LENGTH = 36
 CONTEXT_USAGE = {"totalTokens": 52_000, "rawMaxTokens": 200_000, "autoCompactThreshold": 167_000}
 
 BREAK = "\n\n"
+REJECTED = "rejected"
+REJECTION = "Claude Code returned an error result: Resume rejected"
 
 
 def _wait_for(check):
@@ -70,6 +72,8 @@ class FakeClient:
 
     async def receive_response(self):
         script = FakeClient.replies.pop(0)
+        if script == REJECTED:
+            raise RuntimeError(REJECTION)
         yield UserMessage(content="prompt", uuid=f"p{len(FakeClient.prompts)}")
         for step in script:
             if callable(step):
@@ -121,7 +125,7 @@ def test_a_claude_thread_streams_text_records_usage_and_its_session(claude_threa
     assert [m["text"] for m in run.state["chat"] if m["role"] == "assistant"] == ["Hello from Claude."]
     assert run.state["summary"]["cost"] == {"amount": 0.25, "requests": 1}
     assert run.state["session"]["id"] == options.session_id
-    assert run.state["session"]["turns"]["u_start"]["prompt"] == "p1"
+    assert run.state["session"]["turns"]["u_start"]["before"] is None
 
 
 def test_a_follow_up_resumes_the_same_claude_session(claude_thread):
@@ -148,12 +152,34 @@ def test_retrying_a_claude_turn_forks_the_session_before_it(claude_thread, monke
     run.retry(second)
     _wait_for(lambda: len(FakeClient.sessions) == 3 and not run._busy)
     fork = FakeClient.sessions[2]
-    assert anchor["before"] == "tail-1" and anchor["prompt"] == "p2"
+    assert anchor["before"] == "tail-1"
     assert fork.resume == anchor["id"] and fork.fork_session
-    assert (fork.resume_session_at, fork.resume_drops_turn) == ("tail-1", "p2")
+    assert fork.resume_session_at == "tail-1" and fork.resume_drops_turn is None
     assert fork.session_id != anchor["id"]
     assert run.state["session"]["id"] == fork.session_id
     assert anchor["spentBefore"] == 0.25 and run.state["summary"]["cost"]["amount"] == 0.25
+
+
+def test_a_rejected_retry_keeps_the_thread_on_its_session_and_forks_on_the_next_turn(claude_thread):
+    FakeClient.replies = [[_result()], [_result()], REJECTED, [_result()]]
+    run = _start("first")
+    _wait_for(lambda: run.state["summary"]["status"] == "done")
+    run.follow_up(new_message_id(), "second", [], steer=False)
+    _wait_for(lambda: len(FakeClient.sessions) == 2 and not run._busy)
+    first = run.state["session"]["id"]
+    second = next(m["id"] for m in run.state["chat"] if m["text"] == "second")
+    anchor = run.state["session"]["turns"][second]
+
+    run.retry(second)
+    _wait_for(lambda: len(FakeClient.sessions) == 3 and not run._busy)
+    assert run.state["summary"]["status"] == "error"
+    assert run.state["session"]["id"] == first
+
+    run.follow_up(new_message_id(), "third", [], steer=False)
+    _wait_for(lambda: len(FakeClient.sessions) == 4 and run.state["summary"]["status"] == "done" and not run._busy)
+    fork = FakeClient.sessions[3]
+    assert fork.resume == first and fork.fork_session and fork.resume_session_at == anchor["before"]
+    assert run.state["session"]["id"] == fork.session_id
 
 
 def test_claude_calls_our_tools_through_the_in_process_server(claude_thread):

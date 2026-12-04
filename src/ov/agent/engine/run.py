@@ -359,6 +359,9 @@ class Run(
         fork, self._fork = self._fork, None
         return fork
 
+    def keep_fork(self, fork: dict[str, Any]) -> None:
+        self._fork = fork
+
     def new_message_id(self) -> str:
         return uid("a")
 

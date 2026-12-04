@@ -155,7 +155,7 @@ def fork_into(session: str, up_to: str, cwd: Path) -> str:
     return forked
 
 
-def _options(run: Run) -> tuple[Any, str, dict[str, Any] | None]:
+def _options(run: Run, fork: dict[str, Any] | None) -> tuple[Any, str]:
     model = run.model
     preferences = db.get_preferences()
     options = claude.base_options(
@@ -171,21 +171,20 @@ def _options(run: Run) -> tuple[Any, str, dict[str, Any] | None]:
     options.max_turns = int(preferences["maxSteps"])
     options.extra_args = {**options.extra_args, **REPLAY_PROMPTS}
 
-    fork = run.take_fork()
     current = run.state["session"]["id"]
     if fork is not None and fork.get("before"):
         session = str(uuid.uuid4())
         options.resume, options.fork_session, options.session_id = fork["id"], True, session
-        options.resume_session_at, options.resume_drops_turn = fork["before"], fork["prompt"]
-        return options, session, fork
+        options.resume_session_at = fork["before"]
+        return options, session
 
     if current is None or fork is not None:
         session = str(uuid.uuid4())
         options.session_id = session
-        return options, session, None
+        return options, session
 
     options.resume = current
-    return options, current, None
+    return options, current
 
 
 async def _prompt(blocks: list[dict[str, Any]], session: str) -> AsyncIterator[dict[str, Any]]:
@@ -204,13 +203,20 @@ def record_usage(run: Run, session: str, result: ResultMessage) -> None:
 
 
 class Stream:
-    def __init__(self, run: Run, session: str, turn: str | None, before: str | None) -> None:
+    def __init__(self, run: Run, session: str, turn: str | None, before: str | None, opening: float | None) -> None:
         self.run = run
         self.session = session
         self.turn = turn
         self.before = before
+        self.opening = opening
         self.message_id: str | None = None
         self.prompt_seen = False
+
+    def open_session(self) -> None:
+        if self.opening is None:
+            return
+        self.run.emit({"type": "meta", "session": {"id": self.session, "spent": self.opening}})
+        self.opening = None
 
     def on_event(self, event: dict[str, Any]) -> None:
         kind = event.get("type")
@@ -227,10 +233,10 @@ class Stream:
             return
 
         self.prompt_seen = True
+        self.open_session()
         anchor = {
             "id": self.session,
             "turn": self.turn,
-            "prompt": message.uuid,
             "before": self.before,
             "spentBefore": self.run.state["session"]["spent"],
         }
@@ -240,7 +246,10 @@ class Stream:
         if self.message_id:
             self.run.commit_text(self.message_id)
             self.message_id = None
-        record_usage(self.run, self.session, result)
+        if not result.is_error:
+            self.open_session()
+        if self.opening is None:
+            record_usage(self.run, self.session, result)
         if result.is_error and not self.run.cancel.is_set():
             raise claude.ClaudeError(claude.result_error(result))
 
@@ -273,7 +282,7 @@ async def _receive(client: ClaudeSDKClient, stream: Stream) -> None:
             stream.on_result(message)
 
 
-async def _session(run: Run, options: Any, session: str, fork_point: str | None) -> None:
+async def _session(run: Run, options: Any, session: str, fork_point: str | None, opening: float) -> None:
     loop = asyncio.get_running_loop()
     async with ClaudeSDKClient(options) as client:
 
@@ -288,8 +297,9 @@ async def _session(run: Run, options: Any, session: str, fork_point: str | None)
                 before = fork_point or _last_uuid(session, str(run.work_dir))
                 fork_point = None
 
+                unopened = opening if session != run.state["session"]["id"] else None
                 await client.query(_prompt(content_blocks(contents), session))
-                await _receive(client, Stream(run, session, turn, before))
+                await _receive(client, Stream(run, session, turn, before, unopened))
                 run.cancel.check()
                 await _record_context(client, run)
 
@@ -298,11 +308,14 @@ async def _session(run: Run, options: Any, session: str, fork_point: str | None)
 
 
 def run_turn(run: Run) -> None:
-    options, session, fork = _options(run)
-    if session != run.state["session"]["id"]:
-        spent = fork.get("spentBefore", 0.0) if fork else 0.0
-        run.emit({"type": "meta", "session": {"id": session, "spent": spent}})
-    asyncio.run(_session(run, options, session, fork["before"] if fork else None))
+    fork = run.take_fork()
+    options, session = _options(run, fork)
+    fork_point, opening = (fork["before"], fork["spentBefore"]) if fork else (None, 0.0)
+    try:
+        asyncio.run(_session(run, options, session, fork_point, opening))
+    finally:
+        if fork is not None and run.state["session"]["id"] != session:
+            run.keep_fork(fork)
 
 
 async def _compact(run: Run, options: Any, session: str) -> None:
@@ -329,7 +342,7 @@ async def _compact(run: Run, options: Any, session: str) -> None:
 
 
 def compact(run: Run) -> None:
-    options, session, _ = _options(run)
+    options, session = _options(run, None)
     asyncio.run(_compact(run, options, session))
 
 
