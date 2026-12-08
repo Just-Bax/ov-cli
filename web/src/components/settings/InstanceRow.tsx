@@ -2,13 +2,16 @@ import {
   ArrowClockwise as RecheckIcon,
   ClockCountdown as KeepIcon,
   DotsThree,
+  FolderSimple as GroupIcon,
   Key as KeyIcon,
+  Sparkle as AutoIcon,
   Trash as TrashIcon,
 } from '@phosphor-icons/react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { Instance } from '@shared/types.ts'
+import type { Environment, Instance } from '@shared/types.ts'
 import { dialog } from '@/components/common/Dialog'
+import { Dropdown } from '@/components/common/Dropdown'
 import { MenuItem } from '@/components/common/MenuItem'
 import { reportError } from '@/components/common/Toasts'
 import { Button, Chip, Shimmer, type Tone } from '@/components/common/ui'
@@ -16,13 +19,15 @@ import { PlatformLabel } from '@/components/settings/PlatformLabel'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useClickOutside } from '@/lib/hooks'
-import { allowedLabels } from '@/lib/instances'
+import { allowedLabels, ENVIRONMENT_NAMES, ENVIRONMENTS, environmentLabel } from '@/lib/instances'
 import { useLayer } from '@/lib/layers'
 import { REMEMBER_DAYS, rememberedUntil, signInState } from '@/lib/signin'
 
 const MENU_WIDTH = 232
 const MENU_GAP = 6
 const EDGE_PX = 8
+const NO_ENVIRONMENT = 'none'
+const NUMBERED: Environment[] = ['development', 'test', 'sandbox']
 const CHECK_SIGN_IN =
   'Checks that the web session still works and what this account can use. If it ended, you can sign in again.'
 
@@ -157,25 +162,13 @@ function RowAction({
   )
 }
 
-function InstanceMenu({
-  instance,
-  onSignIn,
-  onCheck,
-  onChanged,
-  onFailed,
-}: {
-  instance: Instance
-  onSignIn: () => void
-  onCheck: () => void
-  onChanged: (list: Instance[]) => void
-  onFailed: () => void
-}) {
+type Act = (work: () => Promise<void> | void) => void
+
+export function RowMenu({ label, children }: { label: string; children: (act: Act) => ReactNode }) {
   const [anchor, setAnchor] = useState<DOMRect>()
   const [top, setTop] = useState(0)
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
-  const { stage } = signInState(instance)
-  const name = instance.tenant ? `${instance.host} (${instance.tenant})` : instance.host
   const open = Boolean(anchor)
   const close = () => setAnchor(undefined)
 
@@ -198,10 +191,137 @@ function InstanceMenu({
     return () => document.removeEventListener('scroll', onScroll, true)
   }, [open])
 
-  const act = (work: () => Promise<void> | void) => {
+  const act: Act = (work) => {
     close()
     void Promise.resolve(work()).catch(reportError)
   }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => (open ? close() : setAnchor(e.currentTarget.getBoundingClientRect()))}
+        className={cn(
+          'text-faint hover:text-fg hover:bg-raised flex size-8 shrink-0 items-center justify-center rounded-full transition-colors',
+          open && 'bg-raised text-fg',
+        )}
+      >
+        <DotsThree weight="bold" className="size-4.5" />
+      </button>
+      {anchor
+        ? createPortal(
+            <div
+              ref={menu}
+              role="menu"
+              style={{ left: anchor.right - MENU_WIDTH, top, width: MENU_WIDTH }}
+              className="border-line-strong/70 animate-pop fixed z-[200] rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
+            >
+              {children(act)}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  )
+}
+
+function environmentOptions(instance: Instance, siblings: Instance[]) {
+  const options = [{ value: 'production:', label: ENVIRONMENT_NAMES.production }]
+  for (const environment of NUMBERED) {
+    const used = siblings
+      .filter((i) => i.environment === environment && i.environmentNumber)
+      .map((i) => i.environmentNumber ?? 0)
+    const numbers = [...new Set([...used, Math.max(1, ...used) + 1])].sort((a, b) => a - b)
+    options.push(
+      { value: `${environment}:`, label: ENVIRONMENT_NAMES[environment] },
+      ...numbers.map((n) => ({
+        value: `${environment}:${n}`,
+        label: environmentLabel(environment, n),
+      })),
+    )
+  }
+
+  const current = `${instance.environment}:${instance.environmentNumber ?? ''}`
+  if (instance.environment && !options.some((o) => o.value === current))
+    options.push({
+      value: current,
+      label: environmentLabel(instance.environment, instance.environmentNumber),
+    })
+  return [...options, { value: NO_ENVIRONMENT, label: 'No environment' }]
+}
+
+function parseEnvironment(value: string): [Environment | null, number | null] {
+  if (value === NO_ENVIRONMENT) return [null, null]
+  const [environment, number] = value.split(':')
+  if (!ENVIRONMENTS.includes(environment as Environment))
+    throw new Error(`Unknown environment ${environment}`)
+  return [environment as Environment, number ? Number(number) : null]
+}
+
+function Placement({
+  instance,
+  siblings,
+  onChanged,
+  onFailed,
+}: {
+  instance: Instance
+  siblings: Instance[]
+  onChanged: (list: Instance[]) => void
+  onFailed: () => void
+}) {
+  const { grouping, group } = instance
+  if (grouping.placing) return <Shimmer>Grouping</Shimmer>
+
+  if (grouping.error)
+    return (
+      <span className="text-danger shrink-0 text-[11.5px]" title={grouping.error}>
+        Could not group
+      </span>
+    )
+
+  if (!group || !instance.environment) return null
+
+  const change = (value: string) => {
+    const [environment, number] = parseEnvironment(value)
+    api
+      .groupInstance(instance.alias, group.name, environment, number)
+      .then(onChanged, (e: unknown) => {
+        reportError(e)
+        onFailed()
+      })
+  }
+
+  return (
+    <Dropdown
+      variant="tag"
+      value={`${instance.environment}:${instance.environmentNumber ?? ''}`}
+      onChange={change}
+      options={environmentOptions(instance, siblings)}
+    />
+  )
+}
+
+function InstanceMenu({
+  instance,
+  groupNames,
+  onSignIn,
+  onCheck,
+  onChanged,
+  onFailed,
+}: {
+  instance: Instance
+  groupNames: string[]
+  onSignIn: () => void
+  onCheck: () => void
+  onChanged: (list: Instance[]) => void
+  onFailed: () => void
+}) {
+  const { stage } = signInState(instance)
+  const name = instance.tenant ? `${instance.host} (${instance.tenant})` : instance.host
 
   const keep = async () => {
     try {
@@ -229,6 +349,30 @@ function InstanceMenu({
     }
   }
 
+  const move = async () => {
+    const group = await dialog.prompt({
+      title: `Move ${name} to a group`,
+      body: 'Pick a group or type a new name. Leave it empty to keep it out of every group.',
+      confirmLabel: 'Move',
+      input: {
+        value: instance.group?.name ?? '',
+        placeholder: 'Group name',
+        suggestions: groupNames,
+      },
+    })
+    if (group === null) return
+
+    const environment = group ? (instance.environment ?? 'production') : null
+    onChanged(
+      await api.groupInstance(
+        instance.alias,
+        group || null,
+        environment,
+        environment ? instance.environmentNumber : null,
+      ),
+    )
+  }
+
   const needsSignIn = stage === 'ended' || stage === 'expired'
   const again = instance.mode === 'token' ? 'Replace API token' : 'Sign in again'
   const againHint =
@@ -237,69 +381,64 @@ function InstanceMenu({
       : undefined
 
   return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        aria-label={`More for ${name}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={(e) => (open ? close() : setAnchor(e.currentTarget.getBoundingClientRect()))}
-        className={cn(
-          'text-faint hover:text-fg hover:bg-raised flex size-8 shrink-0 items-center justify-center rounded-full transition-colors',
-          open && 'bg-raised text-fg',
-        )}
-      >
-        <DotsThree weight="bold" className="size-4.5" />
-      </button>
-      {anchor
-        ? createPortal(
-            <div
-              ref={menu}
-              role="menu"
-              style={{ left: anchor.right - MENU_WIDTH, top, width: MENU_WIDTH }}
-              className="border-line-strong/70 animate-pop fixed z-[200] rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
-            >
-              {needsSignIn ? null : (
-                <MenuItem
-                  icon={<KeyIcon className="size-4" />}
-                  label={again}
-                  title={againHint}
-                  onClick={() => act(onSignIn)}
-                />
-              )}
-              {instance.mode === 'session' && stage === 'ok' ? (
-                <MenuItem
-                  icon={<KeepIcon className="size-4" />}
-                  label={`Keep signed in ${REMEMBER_DAYS} days`}
-                  title={`Creates an API token in your name from this web session. You won't be asked again until ${rememberedUntil()}.`}
-                  onClick={() => act(keep)}
-                />
-              ) : null}
-              {instance.valid && instance.access.checkedAt ? (
-                <MenuItem
-                  icon={<RecheckIcon className="size-4" />}
-                  label="Check access again"
-                  onClick={() => act(onCheck)}
-                />
-              ) : null}
-              <div className="bg-line mx-1 my-1 h-px" />
-              <MenuItem
-                icon={<TrashIcon className="size-4" />}
-                label="Remove"
-                danger
-                onClick={() => act(remove)}
-              />
-            </div>,
-            document.body,
-          )
-        : null}
-    </>
+    <RowMenu label={`More for ${name}`}>
+      {(act) => (
+        <>
+          {needsSignIn ? null : (
+            <MenuItem
+              icon={<KeyIcon className="size-4" />}
+              label={again}
+              title={againHint}
+              onClick={() => act(onSignIn)}
+            />
+          )}
+          {instance.mode === 'session' && stage === 'ok' ? (
+            <MenuItem
+              icon={<KeepIcon className="size-4" />}
+              label={`Keep signed in ${REMEMBER_DAYS} days`}
+              title={`Creates an API token in your name from this web session. You won't be asked again until ${rememberedUntil()}.`}
+              onClick={() => act(keep)}
+            />
+          ) : null}
+          {instance.valid && instance.access.checkedAt ? (
+            <MenuItem
+              icon={<RecheckIcon className="size-4" />}
+              label="Check access again"
+              onClick={() => act(onCheck)}
+            />
+          ) : null}
+          <MenuItem
+            icon={<GroupIcon className="size-4" />}
+            label="Move to group"
+            onClick={() => act(move)}
+          />
+          {instance.grouping.manual ? (
+            <MenuItem
+              icon={<AutoIcon className="size-4" />}
+              label="Group automatically"
+              title="Forgets your change and lets the fast model place it again."
+              onClick={() =>
+                act(async () => onChanged(await api.resetInstanceGroup(instance.alias)))
+              }
+            />
+          ) : null}
+          <div className="bg-line mx-1 my-1 h-px" />
+          <MenuItem
+            icon={<TrashIcon className="size-4" />}
+            label="Remove"
+            danger
+            onClick={() => act(remove)}
+          />
+        </>
+      )}
+    </RowMenu>
   )
 }
 
 export function InstanceRow({
   instance,
+  siblings,
+  groupNames,
   busy,
   onSignIn,
   onCheck,
@@ -307,6 +446,8 @@ export function InstanceRow({
   onFailed,
 }: {
   instance: Instance
+  siblings: Instance[]
+  groupNames: string[]
   busy: boolean
   onSignIn: () => void
   onCheck: () => void
@@ -329,6 +470,12 @@ export function InstanceRow({
           />
           <span className="text-fg min-w-0 truncate text-[13px] font-medium">{instance.host}</span>
           {instance.tenant ? <Chip tone="brand">{instance.tenant}</Chip> : null}
+          <Placement
+            instance={instance}
+            siblings={siblings}
+            onChanged={onChanged}
+            onFailed={onFailed}
+          />
           <PlatformLabel instance={instance} />
         </div>
         <div className="text-muted mt-0.5 ml-4 flex min-w-0 items-center gap-1.5 text-[11.5px]">
@@ -345,6 +492,7 @@ export function InstanceRow({
       <RowAction instance={instance} busy={busy} onSignIn={onSignIn} />
       <InstanceMenu
         instance={instance}
+        groupNames={groupNames}
         onSignIn={onSignIn}
         onCheck={onCheck}
         onChanged={onChanged}

@@ -14,7 +14,7 @@ import { OPEN_FIND } from '@/components/layout/CommandPalette'
 import { BranchIcon, openThread } from '@/components/run/Branches'
 import { api } from '@/lib/api'
 import { useLoad } from '@/lib/hooks'
-import { instanceLabel } from '@/lib/instances'
+import { groupedOrder, pickerLabel } from '@/lib/instances'
 import { go } from '@/lib/route'
 import { setSettled } from '@/lib/runs'
 import { ACCESS_MODES, confirmAccess } from './AccessPicker'
@@ -53,9 +53,11 @@ export function instanceCommand(
     icon: <InstanceIcon weight="bold" className={ICON} />,
     options: [
       { value: '', label: 'Auto', detail: 'from context' },
-      ...instances
-        .filter((i) => i.valid)
-        .map((i) => ({ value: i.alias, label: instanceLabel(i), detail: i.alias })),
+      ...groupedOrder(instances.filter((i) => i.valid)).map((i) => ({
+        value: i.alias,
+        label: pickerLabel(i),
+        detail: i.group ? i.host : i.alias,
+      })),
     ],
     run: (value) => onChange(value ?? ''),
   }

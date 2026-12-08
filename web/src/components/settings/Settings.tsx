@@ -4,12 +4,16 @@ import {
   CopySimple as CopyIcon,
   Folder as FolderIcon,
   MagnifyingGlass as MagnifyingGlassIcon,
+  PencilSimple as RenameIcon,
   Plus as PlusIcon,
+  Sparkle as RegroupIcon,
   Trash as TrashIcon,
+  FolderSimpleDashed as UngroupIcon,
 } from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useState } from 'react'
-import type { SkillInfo, Status } from '@shared/types.ts'
+import type { Instance, InstanceGroup, SkillInfo, Status } from '@shared/types.ts'
 import { dialog } from '@/components/common/Dialog'
+import { MenuItem } from '@/components/common/MenuItem'
 import { reportError } from '@/components/common/Toasts'
 import {
   Button,
@@ -34,7 +38,7 @@ import {
 import { AccountRow } from '@/components/integrations/parts'
 import { PROVIDER_UI } from '@/components/providers'
 import { CostSettings } from '@/components/settings/CostSettings'
-import { InstanceRow } from '@/components/settings/InstanceRow'
+import { InstanceRow, RowMenu } from '@/components/settings/InstanceRow'
 import { ProviderSettings } from '@/components/settings/ProviderSettings'
 import { Row } from '@/components/settings/Row'
 import {
@@ -47,10 +51,10 @@ import { api } from '@/lib/api'
 import { allowNotifications, notificationsBlocked, notificationsSupported } from '@/lib/attention'
 import { cn } from '@/lib/cn'
 import { useLoad } from '@/lib/hooks'
-import { useInstances } from '@/lib/instances'
+import { environmentLabel, groupNames, groupSections, useInstances } from '@/lib/instances'
 import { PROVIDER_BRANDS } from '@/lib/providerBrand'
 import { useSettings } from '@/lib/settings'
-import { KINDS_HINT, signInState } from '@/lib/signin'
+import { KINDS_HINT } from '@/lib/signin'
 import { UnsavedGuard, useUnsavedWarning } from '@/lib/unsaved'
 
 const STEP_LIMITS = [40, 80, 150, 300]
@@ -157,11 +161,74 @@ function Preferences() {
   )
 }
 
+function GroupHeader({
+  group,
+  members,
+  onChanged,
+}: {
+  group: InstanceGroup | null
+  members: Instance[]
+  onChanged: (list: Instance[]) => void
+}) {
+  const signedIn = members.filter((i) => i.valid).length
+
+  const rename = async (current: InstanceGroup) => {
+    const name = await dialog.prompt({
+      title: `Rename ${current.name}`,
+      body: 'Instances placed later that belong to this group join it under the new name.',
+      confirmLabel: 'Rename',
+      input: { value: current.name, placeholder: 'Group name' },
+    })
+    if (name) onChanged(await api.renameGroup(current.id, name))
+  }
+
+  const ungroup = async (current: InstanceGroup) => {
+    const ok = await dialog.confirm({
+      title: `Ungroup ${current.name}?`,
+      body: 'Its instances stay signed in and stay out of any group, even when you regroup, until you move them.',
+      confirmLabel: 'Ungroup',
+    })
+    if (ok) onChanged(await api.ungroup(current.id))
+  }
+
+  return (
+    <div className="bg-canvas/60 flex h-9 items-center gap-2 pr-3 pl-5">
+      <span className="text-fg min-w-0 truncate text-[12px] font-semibold">
+        {group?.name ?? 'Not in a group'}
+      </span>
+      <span className="text-faint shrink-0 text-[11.5px] tabular-nums">
+        {members.length === 1 ? '1 instance' : `${members.length} instances`}
+        {signedIn < members.length ? `, ${signedIn} signed in` : ''}
+      </span>
+      <span className="flex-1" />
+      {group ? (
+        <RowMenu label={`More for ${group.name}`}>
+          {(act) => (
+            <>
+              <MenuItem
+                icon={<RenameIcon className="size-4" />}
+                label="Rename"
+                onClick={() => act(() => rename(group))}
+              />
+              <MenuItem
+                icon={<UngroupIcon className="size-4" />}
+                label="Ungroup"
+                onClick={() => act(() => ungroup(group))}
+              />
+            </>
+          )}
+        </RowMenu>
+      ) : null}
+    </div>
+  )
+}
+
 function Instances() {
   const { instances, setInstances, reload } = useInstances()
   const [query, setQuery] = useState('')
   const [target, setTarget] = useState<SignInTarget>()
   const [pending, setPending] = useState<Set<string>>(new Set())
+  const [regrouping, setRegrouping] = useState(false)
 
   const mark = (t: SignInTarget, on: boolean) =>
     setPending((p) => {
@@ -171,19 +238,33 @@ function Instances() {
       return next
     })
 
-  const shown = (instances ?? [])
-    .filter(
-      (i) => !query || `${i.host} ${i.tenant ?? ''}`.toLowerCase().includes(query.toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        Number(signInState(b).stage === 'soon') - Number(signInState(a).stage === 'soon') ||
-        Number(b.valid) - Number(a.valid) ||
-        a.host.localeCompare(b.host) ||
-        (a.tenant ?? '').localeCompare(b.tenant ?? ''),
-    )
+  const shown = (instances ?? []).filter(
+    (i) =>
+      !query ||
+      [i.host, i.tenant, i.group?.name, environmentLabel(i.environment, i.environmentNumber)]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  )
+  const sections = groupSections(shown)
+  const names = groupNames(instances ?? [])
 
   const signedIn = instances?.filter((i) => i.valid).length ?? 0
+  const unplaced =
+    instances?.filter((i) => !i.grouping.placed && !i.grouping.placing && !i.grouping.error)
+      .length ?? 0
+
+  const regroup = async () => {
+    setRegrouping(true)
+    try {
+      setInstances(await api.regroup())
+    } catch (e) {
+      reportError(e)
+      void reload()
+    } finally {
+      setRegrouping(false)
+    }
+  }
 
   const checkAccess = (alias: string) => {
     setInstances((list) =>
@@ -214,7 +295,34 @@ function Instances() {
             {signedIn} of {instances.length} signed in
           </span>
         ) : null}
+        {instances?.length ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            busy={regrouping}
+            disabled={regrouping}
+            title="The fast model sorts every instance you have not grouped by hand into client groups and environments."
+            onClick={() => void regroup()}
+          >
+            <RegroupIcon className="size-3.5" />
+            {regrouping ? 'Grouping' : 'Regroup'}
+          </Button>
+        ) : null}
       </div>
+      {unplaced && !regrouping ? (
+        <div className="border-line bg-brand-soft/40 text-muted flex items-center gap-2 border-b px-5 py-2 text-[12px]">
+          <span className="min-w-0 flex-1">
+            {unplaced === 1 ? '1 instance is' : `${unplaced} instances are`} not grouped yet.
+          </span>
+          <button
+            type="button"
+            onClick={() => void regroup()}
+            className="text-brand-strong shrink-0 font-medium hover:underline"
+          >
+            Group them
+          </button>
+        </div>
+      ) : null}
       <div className="divide-line max-h-[420px] scrollbar-thin divide-y overflow-y-auto">
         {!instances
           ? [0, 1, 2].map((i) => (
@@ -226,27 +334,33 @@ function Instances() {
                 <Skeleton className="h-6 w-20 rounded-full" />
               </div>
             ))
-          : shown.map((i) => {
-              const row: SignInTarget = {
-                url: i.url,
-                host: i.host,
-                tenant: i.tenant ?? undefined,
-                mode: i.mode === 'token' ? 'token' : 'browser',
-              }
-              const busy = pending.has(signInKey(row))
+          : sections.map(({ group, members }) => (
+              <div key={group?.id ?? ''} className="divide-line divide-y">
+                <GroupHeader group={group} members={members} onChanged={setInstances} />
+                {members.map((i) => {
+                  const row: SignInTarget = {
+                    url: i.url,
+                    host: i.host,
+                    tenant: i.tenant ?? undefined,
+                    mode: i.mode === 'token' ? 'token' : 'browser',
+                  }
 
-              return (
-                <InstanceRow
-                  key={i.alias}
-                  instance={i}
-                  busy={busy}
-                  onSignIn={() => setTarget(row)}
-                  onCheck={() => checkAccess(i.alias)}
-                  onChanged={setInstances}
-                  onFailed={() => void reload()}
-                />
-              )
-            })}
+                  return (
+                    <InstanceRow
+                      key={i.alias}
+                      instance={i}
+                      siblings={members}
+                      groupNames={names}
+                      busy={pending.has(signInKey(row))}
+                      onSignIn={() => setTarget(row)}
+                      onCheck={() => checkAccess(i.alias)}
+                      onChanged={setInstances}
+                      onFailed={() => void reload()}
+                    />
+                  )
+                })}
+              </div>
+            ))}
         {instances && !shown.length ? (
           <div className="text-muted px-4 py-6 text-center text-[12.5px]">
             {instances.length ? 'No instances match.' : 'Not signed in to any instance yet.'}

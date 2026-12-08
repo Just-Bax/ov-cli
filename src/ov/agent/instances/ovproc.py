@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from ov import __version__
 from ov.agent.api.screen import Screen, close_screen, open_screen, screen_key
 from ov.agent.engine.cancel import Cancel
-from ov.agent.instances import access
+from ov.agent.instances import access, grouping, groups
 from ov.agent.storage import db
 from ov.cli.context import TIMEOUT_ENV
 from ov.core.errors import EXIT_AUTH
@@ -130,6 +130,7 @@ def host_of(value: str) -> str:
 
 def instances() -> list[dict[str, Any]]:
     current = session_store.current_alias()
+    placed = groups.load()
     rows = []
     for alias, session in sorted(session_store.listed().items()):
         rows.append(
@@ -144,6 +145,7 @@ def instances() -> list[dict[str, Any]]:
                 "endedAt": _ms(session.ended_at),
                 "lastWorkedAt": _ms(session.saved_at),
                 "expiresAt": _ms(session.expires_at) if session.is_static else None,
+                **groups.fields(placed, alias),
             }
         )
 
@@ -239,6 +241,7 @@ def _check_access(url: str, tenant: str, result: OvResult) -> None:
     found = signed_in_row(url, tenant)
     if found is not None:
         access.check_later(found["alias"])
+        grouping.place_later(found["alias"])
 
 
 def _run_login(url: str, tenant: str, token: str, shown: Screen | None, remember: bool, *, web_only: bool) -> OvResult:

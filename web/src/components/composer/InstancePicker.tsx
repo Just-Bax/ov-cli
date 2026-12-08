@@ -1,6 +1,6 @@
 import type { Instance } from '@shared/types.ts'
 import { Dropdown } from '@/components/common/Dropdown'
-import { instanceLabel } from '@/lib/instances'
+import { groupedOrder, pickerLabel } from '@/lib/instances'
 
 export function InstancePicker({
   value,
@@ -11,10 +11,6 @@ export function InstancePicker({
   onChange: (v: string) => void
   instances: Instance[]
 }) {
-  const signedInFirst = [...instances].sort(
-    (a, b) => Number(b.valid) - Number(a.valid) || a.host.localeCompare(b.host),
-  )
-
   return (
     <Dropdown
       value={value}
@@ -25,10 +21,10 @@ export function InstancePicker({
       prefix={<span className="text-faint font-normal">Instance</span>}
       options={[
         { value: '', label: 'Auto', hint: 'from context' },
-        ...signedInFirst.map((i) => ({
+        ...groupedOrder(instances).map((i) => ({
           value: i.alias,
-          label: instanceLabel(i),
-          hint: i.valid ? '' : 'expired',
+          label: pickerLabel(i),
+          hint: i.valid ? (i.group ? i.host : '') : 'expired',
         })),
       ]}
     />
