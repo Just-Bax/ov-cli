@@ -6,7 +6,7 @@ from typing import Any
 from ov.agent.api.handler import Handler, HttpError, required, route
 from ov.agent.api.screen import Screen, find_screen, screen_key
 from ov.agent.api.streams import push_input, stream_screen
-from ov.agent.instances import access, graph, grouping, groups
+from ov.agent.instances import access, graph
 from ov.agent.instances.ovproc import find_instance, instances, login, remember, run_ov
 
 LOGOUT_TIMEOUT_SECONDS = 60
@@ -78,39 +78,6 @@ def logout_instance(h: Handler) -> list[dict[str, Any]]:
     result = run_ov(["logout", alias, "--json"], timeout=LOGOUT_TIMEOUT_SECONDS, read_only=False)
     if result.code != 0:
         raise HttpError(400, result.message[-LOGOUT_MESSAGE_CHARS:] or "Could not remove the instance.")
-    return _with_access()
-
-
-@route("POST", "/api/instances/group")
-def group_instance(h: Handler) -> list[dict[str, Any]]:
-    data = h.json()
-    alias = instance_alias(h, required(data, "alias"))
-    groups.set_manual(alias, data.get("group"), data.get("environment"), data.get("number"))
-    return _with_access()
-
-
-@route("POST", "/api/instances/group/reset")
-def reset_instance_group(h: Handler) -> list[dict[str, Any]]:
-    grouping.reset(instance_alias(h, required(h.json(), "alias")))
-    return _with_access()
-
-
-@route("POST", "/api/instance-groups/rename")
-def rename_group(h: Handler) -> list[dict[str, Any]]:
-    data = h.json()
-    groups.rename(required(data, "id"), required(data, "name"))
-    return _with_access()
-
-
-@route("POST", "/api/instance-groups/ungroup")
-def ungroup(h: Handler) -> list[dict[str, Any]]:
-    groups.ungroup(required(h.json(), "id"))
-    return _with_access()
-
-
-@route("POST", "/api/instance-groups/regroup")
-def regroup(_: Handler) -> list[dict[str, Any]]:
-    grouping.regroup()
     return _with_access()
 
 

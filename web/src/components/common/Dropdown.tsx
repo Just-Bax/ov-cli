@@ -15,7 +15,7 @@ export interface DropdownOption {
   icon?: ReactNode
 }
 
-type Variant = 'chip' | 'field' | 'plain' | 'tag'
+type Variant = 'chip' | 'field' | 'plain'
 
 const SEARCH_MIN_OPTIONS = 10
 const MENU_FLIP_SPACE = 300
@@ -27,7 +27,6 @@ const TRIGGER: Record<Variant, string> = {
   field:
     'h-9 w-full rounded-full border border-line-strong bg-white px-3.5 text-[13px] text-fg hover:border-brand',
   plain: 'h-8 rounded-full bg-raised px-3 text-[12px] font-medium text-text hover:bg-line',
-  tag: 'h-5 rounded-md bg-raised px-1.5 text-[10.5px] font-medium text-muted hover:bg-line hover:text-fg',
 }
 
 export function Dropdown({

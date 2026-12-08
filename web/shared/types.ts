@@ -525,20 +525,6 @@ export interface PreviousSignIn {
   lastWorkedAt: number | null
 }
 
-export type Environment = 'production' | 'development' | 'test' | 'sandbox'
-
-export interface InstanceGroup {
-  id: string
-  name: string
-}
-
-export interface InstanceGrouping {
-  placed: boolean
-  manual: boolean
-  placing: boolean
-  error?: string
-}
-
 export interface Instance {
   alias: string
   url: string
@@ -551,10 +537,6 @@ export interface Instance {
   lastWorkedAt: number | null
   expiresAt: number | null
   access: InstanceAccess
-  group: InstanceGroup | null
-  environment: Environment | null
-  environmentNumber: number | null
-  grouping: InstanceGrouping
 }
 
 export interface Status {

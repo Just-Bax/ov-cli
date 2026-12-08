@@ -5,7 +5,7 @@ import { Button } from '@/components/common/ui'
 import { SignInModal, type SignInTarget } from '@/components/signin/SignInModal'
 import { cn } from '@/lib/cn'
 import { useClickOutside } from '@/lib/hooks'
-import { placementLabel, useInstances } from '@/lib/instances'
+import { useInstances } from '@/lib/instances'
 import { hostOf } from '@/lib/url'
 
 type State = 'loading' | 'missing' | 'ok' | 'expired'
@@ -90,7 +90,6 @@ export function InstanceChips({ instances }: { instances: string[] }) {
                 <div className="text-muted mt-0.5 text-[11.5px]">
                   {STATE_TEXT[row.state]}
                   {row.found?.tenant ? `, tenant ${row.found.tenant}` : ''}
-                  {row.found?.group ? `, ${placementLabel(row.found)}` : ''}
                   {several && index === 0 ? ', used last' : ''}
                 </div>
               </div>

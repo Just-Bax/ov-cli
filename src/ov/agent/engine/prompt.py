@@ -7,7 +7,6 @@ from typing import Any
 from ov.agent import workspace as project
 from ov.agent.engine.cases import TRACKOR_HOST, WEBSITE_FIELD
 from ov.agent.instances import access as account_access
-from ov.agent.instances import groups
 from ov.agent.instances.ovproc import instances
 from ov.agent.integrations import datadog, pagerduty
 from ov.agent.storage import db
@@ -16,7 +15,6 @@ from ov.agent.tools import TOOL_GROUPS, tool_specs
 from ov.agent.tools.thread import offered_skills
 
 _SENT = re.compile(r"^\[Sent [^\]]*\]\n\n")
-UNGROUPED = "Not in a group"
 EXPIRED = " (session expired: the user is asked to sign in when you first use it)"
 NO_INSTANCE = (
     f"not chosen. Work it out from context (a case's {WEBSITE_FIELD}, a host or name in the "
@@ -95,29 +93,11 @@ def stamped(content: Any) -> Any:
 
 def _instance_line(row: dict[str, Any]) -> str:
     expired = EXPIRED if not row["valid"] else ""
-    label = groups.environment_label(row["environment"], row["environmentNumber"])
-    environment = f" [{label}]" if label else ""
-    return f"- {row['alias']}{environment}: {row['url']}{expired}. {account_access.describe(row['alias'])}"
-
-
-def _instance_list(rows: list[dict[str, Any]]) -> str:
-    by_group: dict[str, list[dict[str, Any]]] = {}
-    for row in rows:
-        by_group.setdefault(row["group"]["name"] if row["group"] else "", []).append(row)
-
-    named_first = sorted(by_group.items(), key=lambda item: (not item[0], item[0].casefold()))
-    return "\n".join(
-        f"{name or UNGROUPED}:\n" + "\n".join(_instance_line(row) for row in sorted(members, key=_environment_order))
-        for name, members in named_first
-    )
-
-
-def _environment_order(row: dict[str, Any]) -> tuple[int, int, str]:
-    return (*groups.order(row["environment"], row["environmentNumber"]), row["host"])
+    return f"- {row['alias']}: {row['url']}{expired}. {account_access.describe(row['alias'])}"
 
 
 def system_prompt(access: Access, instance: str) -> str:
-    signed_in = _instance_list(instances())
+    signed_in = "\n".join(_instance_line(i) for i in instances())
     skills = offered_skills()
     core = "\n\n".join(f"## {s['title']}\n\n{s['content']}" for s in skills if s["core"])
     skill_list = "\n".join(f"- {s['name']}: {s['description'] or s['title']}" for s in skills if not s["core"])
@@ -167,10 +147,6 @@ tool anyway: the user is asked to sign in. Never skip a step or give up because 
 - Each instance below says what this account can use there. Use the sources it allows: Test SQL when it is \
 available, otherwise component export, the platform DB source and the API. When a missing privilege limits the \
 answer, say which one.
-- Instances are listed by group. A group is one client's environments (Production, Development, Test and \
-Sandbox; the last three can be numbered) or a set of internal or demo instances. A client or group named alone \
-means its Production instance. An environment named alone ("on dev", "test 2") means that environment in the \
-group of the instance you are working on; if the group has no such environment or it is unclear, ask.
 - When the user moves the work to another instance (dev, test, a sandbox), keep using that one for every \
 following call until they move again, and pass it as instance on each call. Every link you give points to the \
 instance where you found that object, never the run's instance by habit.
@@ -178,7 +154,7 @@ instance where you found that object, never the run's instance by habit.
 
 Instance for this run: {instance or NO_INSTANCE}
 
-Signed-in instances by group (sign in to any other instance by using it):
+Signed-in instances (sign in to any other instance by using it):
 {signed_in or "none"}
 {_profile_text()}
 # Tools by group

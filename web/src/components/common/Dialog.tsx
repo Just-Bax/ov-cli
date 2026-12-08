@@ -12,19 +12,13 @@ import { cn } from '@/lib/cn'
 
 type Tone = 'default' | 'danger' | 'warn'
 
-export interface DialogInput {
-  value: string
-  placeholder?: string
-}
-
 interface DialogRequest {
   title: string
   body?: ReactNode
   confirmLabel?: string
   cancelLabel?: string | null
   tone?: Tone
-  input?: DialogInput
-  resolve: (ok: boolean, text: string) => void
+  resolve: (ok: boolean) => void
 }
 
 let push: ((req: DialogRequest) => void) | undefined
@@ -33,18 +27,7 @@ export const dialog = {
   confirm(opts: Omit<DialogRequest, 'resolve'>): Promise<boolean> {
     if (!push) throw new Error('DialogHost is not mounted')
     const show = push
-    return new Promise((resolve) =>
-      show({ ...opts, input: undefined, resolve: (ok) => resolve(ok) }),
-    )
-  },
-  prompt(
-    opts: Omit<DialogRequest, 'resolve' | 'input'> & { input: DialogInput },
-  ): Promise<string | null> {
-    if (!push) throw new Error('DialogHost is not mounted')
-    const show = push
-    return new Promise((resolve) =>
-      show({ ...opts, resolve: (ok, text) => resolve(ok ? text : null) }),
-    )
+    return new Promise((resolve) => show({ ...opts, resolve }))
   },
   alert(title: string, body?: ReactNode, tone: Tone = 'danger'): Promise<void> {
     return dialog
@@ -74,8 +57,6 @@ const CONFIRM_CLASS: Record<Tone, string> = {
 export function DialogHost() {
   const [queue, setQueue] = useState<DialogRequest[]>([])
   const confirmRef = useRef<HTMLButtonElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
   const closed = useRef<DialogRequest | undefined>(undefined)
   const current = queue[0]
   const shown = useEnterTransition(current)
@@ -88,14 +69,7 @@ export function DialogHost() {
   }, [])
 
   useEffect(() => {
-    setText(current?.input?.value ?? '')
-    if (!current?.input) {
-      confirmRef.current?.focus()
-      return
-    }
-
-    const frame = requestAnimationFrame(() => inputRef.current?.select())
-    return () => cancelAnimationFrame(frame)
+    confirmRef.current?.focus()
   }, [current])
 
   useLayer(() => current?.cancelLabel !== null && close(false), Boolean(current))
@@ -103,7 +77,7 @@ export function DialogHost() {
   const close = (ok: boolean) => {
     if (!current || closed.current === current) return
     closed.current = current
-    current.resolve(ok, text.trim())
+    current.resolve(ok)
     setQueue((q) => q.slice(1))
   }
 
@@ -142,20 +116,6 @@ export function DialogHost() {
             <div className="text-fg text-[15px] font-semibold">{current.title}</div>
             {current.body ? (
               <div className="text-muted mt-1.5 text-[13px] leading-relaxed">{current.body}</div>
-            ) : null}
-            {current.input ? (
-              <input
-                ref={inputRef}
-                value={text}
-                placeholder={current.input.placeholder}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return
-                  e.preventDefault()
-                  close(true)
-                }}
-                className="border-line-strong focus:border-brand placeholder:text-faint mt-3 h-9 w-full rounded-full border bg-white px-3.5 text-[13px] outline-none"
-              />
             ) : null}
           </div>
         </div>

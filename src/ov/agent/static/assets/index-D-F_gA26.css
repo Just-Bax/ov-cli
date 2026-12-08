@@ -716,9 +716,6 @@
   .h-4 {
     height: calc(var(--spacing) * 4);
   }
-  .h-5 {
-    height: calc(var(--spacing) * 5);
-  }
   .h-6 {
     height: calc(var(--spacing) * 6);
   }
@@ -817,9 +814,6 @@
   }
   .max-h-\[180px\] {
     max-height: 180px;
-  }
-  .max-h-\[248px\] {
-    max-height: 248px;
   }
   .max-h-\[260px\] {
     max-height: 260px;
@@ -1722,9 +1716,6 @@
   .bg-brand-soft {
     background-color: #e1f5fe;
   }
-  .bg-brand-soft\/40 {
-    background-color: color-mix(in oklab, #e1f5fe 40%, transparent);
-  }
   .bg-brand-soft\/50 {
     background-color: color-mix(in oklab, #e1f5fe 50%, transparent);
   }
@@ -1745,9 +1736,6 @@
   }
   .bg-canvas\/40 {
     background-color: color-mix(in oklab, #eceff1 40%, transparent);
-  }
-  .bg-canvas\/60 {
-    background-color: color-mix(in oklab, #eceff1 60%, transparent);
   }
   .bg-danger {
     background-color: #ce2605;
