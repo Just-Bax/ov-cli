@@ -307,14 +307,14 @@ function Placement({
 
 function InstanceMenu({
   instance,
-  groupNames,
+  onMove,
   onSignIn,
   onCheck,
   onChanged,
   onFailed,
 }: {
   instance: Instance
-  groupNames: string[]
+  onMove: () => void
   onSignIn: () => void
   onCheck: () => void
   onChanged: (list: Instance[]) => void
@@ -347,30 +347,6 @@ function InstanceMenu({
       onFailed()
       await dialog.alert('Could not remove it', (e as Error).message)
     }
-  }
-
-  const move = async () => {
-    const group = await dialog.prompt({
-      title: `Move ${name} to a group`,
-      body: 'Pick a group or type a new name. Leave it empty to keep it out of every group.',
-      confirmLabel: 'Move',
-      input: {
-        value: instance.group?.name ?? '',
-        placeholder: 'Group name',
-        suggestions: groupNames,
-      },
-    })
-    if (group === null) return
-
-    const environment = group ? (instance.environment ?? 'production') : null
-    onChanged(
-      await api.groupInstance(
-        instance.alias,
-        group || null,
-        environment,
-        environment ? instance.environmentNumber : null,
-      ),
-    )
   }
 
   const needsSignIn = stage === 'ended' || stage === 'expired'
@@ -410,7 +386,7 @@ function InstanceMenu({
           <MenuItem
             icon={<GroupIcon className="size-4" />}
             label="Move to group"
-            onClick={() => act(move)}
+            onClick={() => act(onMove)}
           />
           {instance.grouping.manual ? (
             <MenuItem
@@ -438,8 +414,8 @@ function InstanceMenu({
 export function InstanceRow({
   instance,
   siblings,
-  groupNames,
   busy,
+  onMove,
   onSignIn,
   onCheck,
   onChanged,
@@ -447,8 +423,8 @@ export function InstanceRow({
 }: {
   instance: Instance
   siblings: Instance[]
-  groupNames: string[]
   busy: boolean
+  onMove: () => void
   onSignIn: () => void
   onCheck: () => void
   onChanged: (list: Instance[]) => void
@@ -492,7 +468,7 @@ export function InstanceRow({
       <RowAction instance={instance} busy={busy} onSignIn={onSignIn} />
       <InstanceMenu
         instance={instance}
-        groupNames={groupNames}
+        onMove={onMove}
         onSignIn={onSignIn}
         onCheck={onCheck}
         onChanged={onChanged}

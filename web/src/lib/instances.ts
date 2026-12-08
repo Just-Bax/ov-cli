@@ -119,10 +119,6 @@ export function groupedOrder(instances: Instance[]): Instance[] {
   return groupSections(instances).flatMap((s) => s.members)
 }
 
-export function groupNames(instances: Instance[]): string[] {
-  return [...new Set(instances.flatMap((i) => (i.group ? [i.group.name] : [])))].sort()
-}
-
 export function pickerLabel(instance: Instance): string {
   if (!instance.group) return instanceLabel(instance)
   const environment = environmentLabel(instance.environment, instance.environmentNumber)

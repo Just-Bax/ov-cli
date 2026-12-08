@@ -39,6 +39,7 @@ import { AccountRow } from '@/components/integrations/parts'
 import { PROVIDER_UI } from '@/components/providers'
 import { CostSettings } from '@/components/settings/CostSettings'
 import { InstanceRow, RowMenu } from '@/components/settings/InstanceRow'
+import { MoveToGroup } from '@/components/settings/MoveToGroup'
 import { ProviderSettings } from '@/components/settings/ProviderSettings'
 import { Row } from '@/components/settings/Row'
 import {
@@ -51,7 +52,7 @@ import { api } from '@/lib/api'
 import { allowNotifications, notificationsBlocked, notificationsSupported } from '@/lib/attention'
 import { cn } from '@/lib/cn'
 import { useLoad } from '@/lib/hooks'
-import { environmentLabel, groupNames, groupSections, useInstances } from '@/lib/instances'
+import { environmentLabel, groupSections, useInstances } from '@/lib/instances'
 import { PROVIDER_BRANDS } from '@/lib/providerBrand'
 import { useSettings } from '@/lib/settings'
 import { KINDS_HINT } from '@/lib/signin'
@@ -229,6 +230,7 @@ function Instances() {
   const [target, setTarget] = useState<SignInTarget>()
   const [pending, setPending] = useState<Set<string>>(new Set())
   const [regrouping, setRegrouping] = useState(false)
+  const [moving, setMoving] = useState<Instance>()
 
   const mark = (t: SignInTarget, on: boolean) =>
     setPending((p) => {
@@ -247,7 +249,6 @@ function Instances() {
         .includes(query.toLowerCase()),
   )
   const sections = groupSections(shown)
-  const names = groupNames(instances ?? [])
 
   const signedIn = instances?.filter((i) => i.valid).length ?? 0
   const unplaced =
@@ -350,7 +351,7 @@ function Instances() {
                       key={i.alias}
                       instance={i}
                       siblings={members}
-                      groupNames={names}
+                      onMove={() => setMoving(i)}
                       busy={pending.has(signInKey(row))}
                       onSignIn={() => setTarget(row)}
                       onCheck={() => checkAccess(i.alias)}
@@ -368,6 +369,12 @@ function Instances() {
         ) : null}
       </div>
       <AddInstanceForm className="border-line border-t px-5 py-3" onSubmit={setTarget} />
+      <MoveToGroup
+        instance={moving}
+        instances={instances ?? []}
+        onClose={() => setMoving(undefined)}
+        onChanged={setInstances}
+      />
       <SignInModal
         target={target}
         pending={Boolean(target && pending.has(signInKey(target)))}

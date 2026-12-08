@@ -15,7 +15,6 @@ type Tone = 'default' | 'danger' | 'warn'
 export interface DialogInput {
   value: string
   placeholder?: string
-  suggestions?: string[]
 }
 
 interface DialogRequest {
@@ -27,8 +26,6 @@ interface DialogRequest {
   input?: DialogInput
   resolve: (ok: boolean, text: string) => void
 }
-
-const SUGGESTIONS_ID = 'dialog-suggestions'
 
 let push: ((req: DialogRequest) => void) | undefined
 
@@ -147,26 +144,18 @@ export function DialogHost() {
               <div className="text-muted mt-1.5 text-[13px] leading-relaxed">{current.body}</div>
             ) : null}
             {current.input ? (
-              <>
-                <input
-                  ref={inputRef}
-                  value={text}
-                  list={current.input.suggestions?.length ? SUGGESTIONS_ID : undefined}
-                  placeholder={current.input.placeholder}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return
-                    e.preventDefault()
-                    close(true)
-                  }}
-                  className="border-line-strong focus:border-brand placeholder:text-faint mt-3 h-9 w-full rounded-full border bg-white px-3.5 text-[13px] outline-none"
-                />
-                <datalist id={SUGGESTIONS_ID}>
-                  {current.input.suggestions?.map((s) => (
-                    <option key={s} value={s} />
-                  ))}
-                </datalist>
-              </>
+              <input
+                ref={inputRef}
+                value={text}
+                placeholder={current.input.placeholder}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  close(true)
+                }}
+                className="border-line-strong focus:border-brand placeholder:text-faint mt-3 h-9 w-full rounded-full border bg-white px-3.5 text-[13px] outline-none"
+              />
             ) : null}
           </div>
         </div>
