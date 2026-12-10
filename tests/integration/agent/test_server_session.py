@@ -23,6 +23,6 @@ def test_the_launch_link_signs_the_browser_in(agent_server):
 
         opened = browser.get(session.link(agent_server, session.token()), follow_redirects=False)
         assert opened.status_code == 303 and opened.headers["Location"] == "/"
-        assert "HttpOnly" in opened.headers["Set-Cookie"] and "SameSite=Strict" in opened.headers["Set-Cookie"]
+        assert "HttpOnly" in opened.headers["Set-Cookie"] and "SameSite=Lax" in opened.headers["Set-Cookie"]
 
         assert browser.get(f"{agent_server}/api/threads").status_code == 200

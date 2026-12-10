@@ -10,7 +10,7 @@ TOKEN_BYTES = 32
 TOKEN_FILE = "session"
 COOKIE = "ov_session"
 LINK_PARAM = "session"
-COOKIE_ATTRIBUTES = "HttpOnly; SameSite=Strict; Path=/"
+COOKIE_ATTRIBUTES = "HttpOnly; SameSite=Lax; Path=/"
 
 
 def token() -> str:
