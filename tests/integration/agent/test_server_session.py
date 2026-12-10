@@ -26,3 +26,10 @@ def test_the_launch_link_signs_the_browser_in(agent_server):
         assert "HttpOnly" in opened.headers["Set-Cookie"] and "SameSite=Lax" in opened.headers["Set-Cookie"]
 
         assert browser.get(f"{agent_server}/api/threads").status_code == 200
+
+
+def test_another_apps_cookie_on_the_same_host_does_not_hide_the_session(agent_server):
+    header = f'g_state={{"i_l":0,"i_ll":1}}; {session.COOKIE}={session.token()}'
+    with httpx.Client(headers={"Cookie": header}) as browser:
+        assert browser.get(f"{agent_server}/api/threads").status_code == 200
+        assert browser.get(f"{agent_server}/").status_code == 200

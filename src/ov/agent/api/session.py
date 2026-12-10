@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hmac
 import secrets
-from http.cookies import SimpleCookie
 
 from ov.core.paths import agent_dir, write_atomic
 
@@ -36,7 +35,8 @@ def matches(given: str | None, session_token: str) -> bool:
 
 
 def from_cookies(header: str | None) -> str | None:
-    if not header:
-        return None
-    morsel = SimpleCookie(header).get(COOKIE)
-    return morsel.value if morsel else None
+    for pair in (header or "").split(";"):
+        name, _, value = pair.strip().partition("=")
+        if name == COOKIE:
+            return value
+    return None
