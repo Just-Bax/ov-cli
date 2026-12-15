@@ -28,11 +28,12 @@ SNAPSHOT_REPLIES = {
 
 
 class _Browser:
-    def __init__(self, screen, loops: int = 3, busy: bool = False, broken: int = 0) -> None:
+    def __init__(self, screen, loops: int = 3, busy: bool = False, broken: int = 0, refused: bool = False) -> None:
         self.screen = screen
         self.loops = loops
         self.busy = busy
         self.broken = broken
+        self.refused = refused
         self.sessions: list[_Session] = []
 
     def session(self, target):
@@ -64,17 +65,15 @@ class _Session:
     def request(self, method, params=None):
         self.sent.append(method)
         if not self.browser.busy:
-            self.replies[len(self.sent)] = SNAPSHOT_REPLIES[method]
+            refused = self.browser.refused and method == "Page.captureScreenshot"
+            self.replies[len(self.sent)] = None if refused else SNAPSHOT_REPLIES[method]
         return len(self.sent)
 
     def replied(self, message_id):
         return message_id in self.replies
 
-    def reply(self, message_id):
+    def result(self, message_id):
         return self.replies.pop(message_id)
-
-    def forget(self, message_id):
-        self.replies.pop(message_id)
 
     def events(self, timeout):
         self.browser.loops -= 1
@@ -122,6 +121,35 @@ def test_a_busy_page_is_explained_instead_of_holding_the_screen(monkeypatch):
 
     assert shown.frame is None and shown.note == module.BUSY_NOTE
     assert fake.loops <= 0
+
+
+def test_a_refused_first_picture_keeps_the_page_attached(monkeypatch):
+    shown, fake = _mirrored(monkeypatch, refused=True)
+
+    assert len(fake.sessions) == 1 and shown.frame is None
+
+
+def test_a_tab_list_that_fails_once_does_not_close_the_screen(monkeypatch):
+    from ov.agent.api import screen as module
+    from ov.browser.cdp import CdpError
+
+    answers = iter([CdpError("slow"), [LOGIN]])
+
+    def flaky(port):
+        answer = next(answers, [LOGIN])
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(module, "ATTACH_RETRY_SECONDS", 0)
+    shown = module.Screen(800, 600, False)
+    fake = _Browser(shown)
+    monkeypatch.setattr(module, "Session", fake.session)
+    monkeypatch.setattr(module, "pages", flaky)
+    shown._viewers = 1
+    shown._mirror()
+
+    assert shown.frame is not None
 
 
 def test_a_page_that_cannot_be_attached_is_attached_again(monkeypatch):

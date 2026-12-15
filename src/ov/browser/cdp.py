@@ -99,14 +99,9 @@ class Session:
     def replied(self, message_id: int) -> bool:
         return message_id in self._replies
 
-    def forget(self, message_id: int) -> None:
-        self._replies.pop(message_id)
-
-    def reply(self, message_id: int) -> Any:
+    def result(self, message_id: int) -> dict[str, Any] | None:
         message = self._replies.pop(message_id)
-        if "error" in message:
-            raise CdpError(f"The page refused a request: {message['error'].get('message')}")
-        return message.get("result") or {}
+        return None if "error" in message else message.get("result") or {}
 
     def events(self, timeout: float) -> list[dict[str, Any]]:
         self._read(timeout)

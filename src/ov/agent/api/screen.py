@@ -32,6 +32,7 @@ MAX_EVENTS = 200
 MAX_TEXT_CHARS = 2000
 ATTACH_RETRY_SECONDS = 0.25
 LIST_SECONDS = 0.25
+LIST_ATTEMPTS = 3
 NOTE_AFTER_SECONDS = 3
 PROBE_SECONDS = 1.0
 DESCRIBE_SECONDS = 1.0
@@ -100,7 +101,7 @@ class Screen:
         self._stop = threading.Event()
         self._viewers = 0
         self._acted_at = 0.0
-        self._thread = threading.Thread(target=self._run, name="signin-screen", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="browser-screen", daemon=True)
 
     @property
     def env(self) -> dict[str, str]:
@@ -172,7 +173,7 @@ class Screen:
         try:
             while not self._stop.is_set():
                 if view.session is None or time.monotonic() - listed_at >= LIST_SECONDS:
-                    listed, listed_at = pages(self.port), time.monotonic()
+                    listed, listed_at = self._list(), time.monotonic()
                 if not listed:
                     return
 
@@ -185,6 +186,17 @@ class Screen:
                 self._set_note(view)
         finally:
             view.detach()
+
+    def _list(self) -> list[dict[str, Any]]:
+        attempt = 1
+        while True:
+            try:
+                return pages(self.port)
+            except CdpError:
+                if attempt >= LIST_ATTEMPTS or self._stop.is_set():
+                    raise
+            attempt += 1
+            self._stop.wait(ATTACH_RETRY_SECONDS)
 
     def _show(self, view: _View, target: dict[str, Any]) -> None:
         if view.target_id != target["id"]:
@@ -340,7 +352,7 @@ class _View:
         if self._probe is not None:
             if not session.replied(self._probe[0]):
                 return
-            session.forget(self._probe[0])
+            session.result(self._probe[0])
             self._probe = None
 
         if time.monotonic() - self._probed_at >= PROBE_SECONDS:
@@ -384,9 +396,12 @@ class _View:
 
         shot_id, metrics_id = self._snapshot
         self._snapshot = None
-        shot, view = session.reply(shot_id), session.reply(metrics_id)["cssVisualViewport"]
-        if self._latest is None:
-            self._framed({"data": shot["data"], "width": view["clientWidth"], "height": view["clientHeight"]})
+        shot, metrics = session.result(shot_id), session.result(metrics_id)
+        if shot is None or metrics is None or self._latest is not None:
+            return
+
+        view = metrics["cssVisualViewport"]
+        self._framed({"data": shot["data"], "width": view["clientWidth"], "height": view["clientHeight"]})
 
     def _framed(self, picture: dict[str, Any]) -> None:
         self.framed_at = time.monotonic()

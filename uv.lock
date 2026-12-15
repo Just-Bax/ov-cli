@@ -818,7 +818,7 @@ requires-dist = [
     { name = "sqlalchemy", specifier = ">=2.0.30" },
     { name = "typing-extensions", specifier = ">=4.5" },
     { name = "tzdata", specifier = ">=2024.1" },
-    { name = "websockets", specifier = ">=14" },
+    { name = "websockets", specifier = ">=15" },
 ]
 provides-extras = ["dev"]
 
