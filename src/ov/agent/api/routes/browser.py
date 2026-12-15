@@ -55,6 +55,12 @@ def browser_tab(h: Handler, run_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
+@route("POST", f"/api/threads/({UUID_PATTERN})/browser/wait/stop")
+def browser_stop_waiting(_: Handler, run_id: str) -> dict[str, bool]:
+    require_run(run_id).browser.stop_waiting()
+    return {"ok": True}
+
+
 @route("POST", f"/api/threads/({UUID_PATTERN})/browser/close")
 def browser_close(_: Handler, run_id: str) -> dict[str, bool]:
     require_run(run_id).close_browser()

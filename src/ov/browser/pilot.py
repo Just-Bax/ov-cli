@@ -213,6 +213,9 @@ class Pilot:
     def pause(self, seconds: float) -> None:
         self.call(lambda d: d.pause(seconds))
 
+    def settle(self, seconds: float, stop: threading.Event) -> bool:
+        return self.call(lambda d: d.settle(seconds, stop))
+
     def wait_for(self, text: str, selector: str, url_part: str, seconds: float) -> None:
         self.call(lambda d: d.wait_for(text, selector, url_part, seconds))
 

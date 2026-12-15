@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import threading
+import time
 from typing import Any
 
-from playwright.sync_api import BrowserContext, Frame, Page
+from playwright.sync_api import BrowserContext, Frame, Page, Request
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from ov.browser.dialogs import Dialogs
 from ov.browser.model import BrowserError, Tab
+from ov.browser.scripts import SETTLED_SCRIPT
 
 NAV_TIMEOUT_MS = 45_000
 ANSWER_TIMEOUT_MS = 20_000
@@ -15,6 +18,12 @@ MS_PER_SECOND = 1000
 CLICK_TIMEOUT_MS = 5_000
 ACTION_PAUSE_MS = 150
 IDLE_LOOP_MS = 40
+SETTLE_POLL_MS = 200
+QUIET_SECONDS = 0.5
+STALE_LOADER_SECONDS = 3
+LONG_REQUEST_SECONDS = 10
+COMPLETE = "complete"
+LOADING = "loading"
 SCREENSHOT_QUALITY = 70
 NAVIGATED = ("Execution context was destroyed", "Cannot find context", "Frame was detached")
 CLOSED = "The browser has closed."
@@ -23,8 +32,6 @@ BUSY_PAGE = (
     "The page did not answer within {seconds}s: its scripts are still busy, which happens while the site is slow. "
     "Wait with browser_wait, then look again; opening the page again starts the slow load over."
 )
-
-Frames = tuple[Page, tuple[str, ...]]
 
 
 def viewport(page: Page) -> dict[str, int]:
@@ -66,9 +73,14 @@ class Pages:
         self._tabs: list[Page] = []
         self._active: Page | None = None
         self._targets: dict[Page, str] = {}
+        self._requests: dict[Request, float] = {}
+        self._network_at = time.monotonic()
         self.changed = True
 
         context.on("page", self._track)
+        context.on("request", self._requested)
+        context.on("requestfinished", self._answered)
+        context.on("requestfailed", self._answered)
 
         for page in context.pages:
             self._track(page)
@@ -97,6 +109,13 @@ class Pages:
 
     def _loaded(self, _: Page) -> None:
         self.changed = True
+
+    def _requested(self, request: Request) -> None:
+        self._requests[request] = self._network_at = time.monotonic()
+
+    def _answered(self, request: Request) -> None:
+        self._requests.pop(request, None)
+        self._network_at = time.monotonic()
 
     def _forget(self, page: Page) -> None:
         self._tabs = [t for t in self._tabs if t is not page]
@@ -159,18 +178,41 @@ class Pages:
         rest(self.page, IDLE_LOOP_MS)
 
     def after_dialog(self) -> None:
-        self._after(self._frames())
+        self._after()
 
-    def _frames(self) -> Frames:
+    def _after(self) -> None:
+        rest(self.page, ACTION_PAUSE_MS)
+
+    def settle(self, seconds: float, stop: threading.Event) -> bool:
+        deadline = time.monotonic() + seconds
+        while not self._settled():
+            if stop.is_set() or time.monotonic() >= deadline:
+                return False
+            rest(self.page, SETTLE_POLL_MS)
+
+        return True
+
+    def _quiet_for(self) -> float:
+        now = time.monotonic()
+        if any(now - started < LONG_REQUEST_SECONDS for started in self._requests.values()):
+            return 0.0
+        return now - self._network_at
+
+    def _settled(self) -> bool:
+        quiet = self._quiet_for()
+        if quiet < QUIET_SECONDS:
+            return False
+
         page = self.page
-        return page, tuple(f.url for f in page.frames if not f.is_detached())
+        main = evaluate(page.main_frame, SETTLED_SCRIPT)
+        if main["state"] != COMPLETE:
+            return False
 
-    def _after(self, before: Frames) -> None:
-        page, urls = before
-        rest(page, ACTION_PAUSE_MS)
-        if page.is_closed():
-            return
-
-        for frame in page.frames:
-            if not frame.is_detached() and frame.url not in urls:
-                frame.wait_for_load_state("domcontentloaded", timeout=NAV_TIMEOUT_MS)
+        children = [
+            evaluate(frame, SETTLED_SCRIPT)
+            for frame in page.frames
+            if frame.parent_frame is not None and not frame.is_detached()
+        ]
+        if any(child["state"] == LOADING for child in children):
+            return False
+        return quiet >= STALE_LOADER_SECONDS or not any(state["loaders"] for state in (main, *children))

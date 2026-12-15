@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ov.agent.tools.base import Handler, Tool, ToolContext, ToolError, int_param, string_param
-from ov.agent.tools.browser.page import dialog_note, result
+from ov.agent.tools.browser.page import dialog_note, result, settle
 from ov.agent.tools.browser.specs import (
     AIM,
     DEFAULT_WAIT_SECONDS,
@@ -71,6 +71,7 @@ def _do_steps(steps: list[dict[str, Any]], actions: Actions, ctx: ToolContext, p
         ctx.cancel.check()
         try:
             done.append(f"{number}. {actions[step['action']](step, ctx)}")
+            ready, waited = settle(ctx, pilot)
         except DialogOpen:
             raise
         except (ToolError, BrowserError) as exc:
@@ -79,7 +80,11 @@ def _do_steps(steps: list[dict[str, Any]], actions: Actions, ctx: ToolContext, p
             done.append(STOPPED_AT.format(number=number, total=len(steps), error=exc))
             return
 
+        if waited:
+            done.append(waited)
         left = len(steps) - number
+        if left and not ready:
+            return
         if left and pilot.where()[1] != start:
             done.append(MOVED_ON.format(number=number, left=left))
             return

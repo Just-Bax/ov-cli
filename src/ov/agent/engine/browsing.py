@@ -74,6 +74,7 @@ class BrowserSlot:
         self._user_actions: deque[str] = deque(maxlen=MAX_USER_ACTIONS)
         self._shown: dict[str, Any] | None = None
         self._held = False
+        self._wait = threading.Event()
 
     def saw(self, page: str) -> None:
         with self._lock:
@@ -129,6 +130,7 @@ class BrowserSlot:
             "pointer": None,
             "error": None,
             "loading": None,
+            "waiting": None,
             "dialog": None,
         }
         self._emit({"type": "browser", "browser": opened})
@@ -148,6 +150,21 @@ class BrowserSlot:
             pilot.goto(url)
         finally:
             self._emit({"type": "browser", "browser": {"loading": None}})
+
+    def wait_stop(self) -> threading.Event:
+        with self._lock:
+            self._wait = threading.Event()
+            return self._wait
+
+    def show_wait(self, since_ms: int) -> None:
+        self._emit({"type": "browser", "browser": {"waiting": {"since": since_ms}}})
+
+    def end_wait(self) -> None:
+        self._emit({"type": "browser", "browser": {"waiting": None}})
+
+    def stop_waiting(self) -> None:
+        with self._lock:
+            self._wait.set()
 
     def pointer(self, point: Point, press: bool) -> None:
         pointer = {"x": point.x, "y": point.y, "step": next(_steps), "press": press}

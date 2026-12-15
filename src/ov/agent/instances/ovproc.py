@@ -12,16 +12,18 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ov import __version__
-from ov.agent.api.screen import Screen, close_screen, open_screen, screen_key
+from ov.agent.api.screen import Key, Screen, close_screen, open_screen, screen_key
 from ov.agent.engine.cancel import Cancel
 from ov.agent.instances import access
 from ov.agent.storage import db
 from ov.cli.context import TIMEOUT_ENV
-from ov.core.errors import EXIT_AUTH
+from ov.core.config import normalize_base_url
+from ov.core.errors import EXIT_AUTH, OvError
 from ov.core.paths import agent_dir
 from ov.core.procs import kill_tree, spawn_options, wait_or_stop
 from ov.onevizion import session as session_store
 from ov.onevizion.client import READ_ONLY_ENV
+from ov.onevizion.login import looks_signed_in
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -193,6 +195,27 @@ _logins: dict[tuple[str, str], tuple[threading.Event, list[OvResult]]] = {}
 _logins_lock = threading.Lock()
 
 
+def _sign_in_screen(key: Key, url: str, size: tuple[int, int]) -> Screen:
+    host = urlsplit(normalize_base_url(url)).hostname
+    if not host:
+        raise OvError(f"Not an instance URL: {url!r}")
+
+    shown = open_screen(key, *size, db.get_preferences()["boost"])
+    shown.asks_on = lambda page: not looks_signed_in(page, host)
+    return shown
+
+
+def _claim_login(key: Key) -> tuple[bool, threading.Event, list[OvResult]]:
+    with _logins_lock:
+        running = _logins.get(key)
+        if running is not None:
+            return False, *running
+
+        running = (threading.Event(), [])
+        _logins[key] = running
+        return True, *running
+
+
 def login(
     url: str,
     tenant: str = "",
@@ -205,20 +228,14 @@ def login(
     url = url.strip().rstrip("/")
     tenant = tenant.strip()
     key = screen_key(url, tenant)
-    with _logins_lock:
-        running = _logins.get(key)
-        owner = running is None
-        if running is None:
-            running = (threading.Event(), [])
-            _logins[key] = running
-
-    done, holder = running
+    owner, done, holder = _claim_login(key)
     if not owner:
         done.wait()
         return holder[0]
 
-    shown = open_screen(key, *screen, db.get_preferences()["boost"]) if screen and not token else None
+    shown: Screen | None = None
     try:
+        shown = _sign_in_screen(key, url, screen) if screen and not token else None
         holder.append(_run_login(url, tenant, token, shown, remember and not token, web_only=web_only))
         _check_access(url, tenant, holder[0])
     finally:

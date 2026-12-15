@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ from ov.agent.engine.guard import Effect, Verdict
 from ov.agent.instances.ovproc import OvResult, find_instance
 from ov.agent.storage import db
 from ov.agent.tools import browser, tool_named
-from ov.agent.tools.base import ToolError
+from ov.agent.tools.base import Approval, ToolError
 from ov.browser.pilot import Aim, BrowserError, Dialog, DialogOpen, Point, Tab, Target, View
 from ov.core.ids import new_id
 
@@ -25,7 +26,11 @@ REPORT = "Result: done\nSteps: opened the grid"
 
 
 class FakePilot:
+    base_url = "https://acme.onevizion.com"
+
     def __init__(self) -> None:
+        self.slow = 0
+        self.settles = 0
         self.done: list[str] = []
         self.url = "https://acme.onevizion.com/Dashboard.do"
         self.dialog: Dialog | None = None
@@ -37,6 +42,13 @@ class FakePilot:
 
     def where(self):
         return "Work Order", self.url
+
+    def settle(self, seconds, stop):
+        self.settles += 1
+        if self.slow and not stop.is_set():
+            self.slow -= 1
+            return False
+        return not stop.is_set()
 
     def tabs(self):
         return self.tabs_open
@@ -109,6 +121,8 @@ class FakeSlot:
         self._pilot = pilot
         self.pointers: list[tuple[Point, bool]] = []
         self._loops = BrowserSlot("r1", lambda _: None)
+        self.waits: list[dict | None] = []
+        self._stop = threading.Event()
 
     def pilot(self):
         return self._pilot
@@ -128,6 +142,19 @@ class FakeSlot:
 
     def switch_tab(self, index):
         self._pilot.done.append(f"switch {index}")
+
+    def wait_stop(self):
+        self._stop = threading.Event()
+        return self._stop
+
+    def show_wait(self, since_ms):
+        self.waits.append({"since": since_ms})
+
+    def end_wait(self):
+        self.waits.append(None)
+
+    def stop_waiting(self):
+        self._stop.set()
 
 
 class BrowserContext(FakeContext):
@@ -634,3 +661,67 @@ def test_only_the_latest_user_actions_are_kept():
 
     note = slot.take_user_actions() or ""
     assert "clicked 4;" not in note and f"clicked {MAX_USER_ACTIONS + 4}." in note
+
+
+@pytest.fixture
+def waits_show_at_once(monkeypatch):
+    from ov.agent.tools.browser import page
+
+    monkeypatch.setattr(page, "SHOW_WAIT_SECONDS", 0)
+
+
+def test_a_slow_page_is_waited_for_and_the_wait_is_shown(tmp_path, waits_show_at_once):
+    ctx = BrowserContext(tmp_path)
+    ctx.pilot.slow = 2
+
+    out = tool_named("browser_click").handler({"ref": "e1", "say": "Opening the grid"}, ctx)
+
+    assert "for the page to finish loading" in out
+    assert ctx.browser.waits[0]["since"] > 0 and ctx.browser.waits[-1] is None
+    assert ctx.asked == []
+
+
+@pytest.mark.parametrize(("answer", "said"), [("Keep waiting", None), ("Stop waiting", "chose not to wait")])
+def test_after_the_limit_the_user_decides_whether_to_keep_waiting(tmp_path, monkeypatch, answer, said):
+    from ov.agent.tools.browser import page
+
+    monkeypatch.setattr(page, "WAIT_LIMIT_SECONDS", 0)
+    ctx = BrowserContext(tmp_path, approve=answer)
+    ctx.pilot.slow = 2
+
+    out = tool_named("browser_snapshot").handler({}, ctx)
+
+    assert ctx.asked and "is still loading" in ctx.asked[0]
+    assert (said in out) if said else ('button "Save"' in out and "chose not to wait" not in out)
+
+
+def test_stopping_the_wait_ends_the_remaining_steps(tmp_path):
+    ctx = BrowserContext(tmp_path)
+    ctx.pilot.slow = 50
+    ctx.browser.stop_waiting = lambda: None
+    original = ctx.pilot.settle
+
+    def settle(seconds, stop):
+        stop.set()
+        return original(seconds, stop)
+
+    ctx.pilot.settle = settle
+    out = tool_named("browser_steps").handler(
+        {"steps": [{"action": "type", "ref": "e1", "text": "WO-1"}, {"action": "press", "key": "Tab"}], "say": "x"},
+        ctx,
+    )
+
+    assert ctx.pilot.done == ["type at 110,20 WO-1"]
+    assert "stopped the wait" in out
+
+
+def test_an_approval_waits_until_the_page_has_settled(tmp_path):
+    ctx = BrowserContext(tmp_path, write=True, effect=Effect.WRITE)
+    order: list[str] = []
+    original = ctx.pilot.settle
+    ctx.pilot.settle = lambda seconds, stop: order.append("settled") or original(seconds, stop)
+    ctx.ask_approval = lambda question, detail, reason="": order.append("asked") or Approval(True, "")
+
+    tool_named("browser_click").handler({"ref": "e2", "say": "Saving"}, ctx)
+
+    assert order[:2] == ["settled", "asked"]

@@ -138,6 +138,22 @@ const FIXES: {
   },
 ]
 
+function useNeededBy(streamUrl: string | undefined, onNeeded: () => void) {
+  const needed = useRef(onNeeded)
+  needed.current = onNeeded
+
+  useEffect(() => {
+    if (!streamUrl) return
+    const source = new EventSource(streamUrl)
+    source.addEventListener('ask', () => {
+      source.close()
+      needed.current()
+    })
+    source.addEventListener('end', () => source.close())
+    return () => source.close()
+  }, [streamUrl])
+}
+
 function likelyFixes(message: string, method: SignInMethod, tenant?: string): string[] {
   const text = message.toLowerCase()
   if (ANOTHER_SIGN_IN.test(text)) return []
@@ -167,6 +183,7 @@ export function SignInModal({
   const [elapsed, setElapsed] = useState(0)
   const [method, setMethod] = useState<SignInMethod>('browser')
   const [separate, setSeparate] = useState(false)
+  const [needsYou, setNeedsYou] = useState(false)
   const [accessKey, setAccessKey] = useState('')
   const [secretKey, setSecretKey] = useState('')
   const [remember, setRemember] = useState(true)
@@ -186,6 +203,7 @@ export function SignInModal({
     setMessage('')
     setMethod(target.tenant ? 'browser' : (target.mode ?? 'browser'))
     setSeparate(false)
+    setNeedsYou(false)
     setRemember(true)
     setAccessKey('')
     setSecretKey('')
@@ -205,6 +223,11 @@ export function SignInModal({
   useEffect(() => () => clearTimeout(closeTimer.current), [])
 
   const streaming = phase === 'waiting' && method === 'browser' && !separate
+  const signingIn = streaming && !needsYou
+  useNeededBy(
+    signingIn && target ? api.signInScreenUrl(target.url, target.tenant) : undefined,
+    () => setNeedsYou(true),
+  )
   const dismiss = () => {
     if (streaming && target) void api.cancelSignIn(target.url, target.tenant).catch(reportError)
     onClose()
@@ -223,6 +246,7 @@ export function SignInModal({
     startedAt.current = Date.now()
     setElapsed(0)
     setSeparate(inWindow)
+    setNeedsYou(false)
     setPhase('waiting')
     onStart(t)
 
@@ -250,7 +274,7 @@ export function SignInModal({
   }
 
   const clock = `${Math.floor(elapsed / SECONDS_PER_MINUTE)}:${String(elapsed % SECONDS_PER_MINUTE).padStart(2, '0')}`
-  const embedded = phase === 'waiting' && !byToken && !separate
+  const embedded = phase === 'waiting' && !byToken && !separate && needsYou
 
   if (embedded) {
     const size = screenSize()
@@ -318,7 +342,11 @@ export function SignInModal({
                   : 'bg-brand-soft text-brand-strong',
             )}
           >
-            {phase === 'done' ? <CheckIcon className="size-5" /> : <KeyIcon className="size-5" />}
+            {phase === 'done' ? (
+              <CheckIcon className="animate-check size-5" />
+            ) : (
+              <KeyIcon className="size-5" />
+            )}
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="text-fg text-[15px] font-semibold">
@@ -402,9 +430,10 @@ export function SignInModal({
           <>
             <ol className="mt-5 space-y-3 px-5">
               <Step n={1}>
-                <b className="text-fg font-medium">{host}</b>'s own login page opens right here.
+                <b className="text-fg font-medium">{host}</b>'s own login page opens right here when
+                it needs you. With single sign-on it may finish before you see anything.
               </Step>
-              <Step n={2}>Sign in the way you always do. Single sign-on and MFA are fine.</Step>
+              <Step n={2}>Sign in the way you always do. MFA is fine.</Step>
               {tenant ? (
                 <Step n={3}>
                   You land in your own tenant first; that is expected. Do not switch tenants in the
@@ -490,6 +519,19 @@ export function SignInModal({
               </Button>
               <Button variant="primary" size="lg" disabled={!ready} onClick={() => void start()}>
                 <KeyIcon className="size-4" /> {byToken ? 'Sign in' : 'Open sign-in page'}
+              </Button>
+            </>
+          ) : signingIn ? (
+            <>
+              <span className="bg-brand-soft text-brand-strong busy-sweep mr-auto inline-flex h-10 items-center gap-2 rounded-full px-4 text-[12.5px] font-medium">
+                Signing you in
+                <span className="text-brand-strong/60 tabular-nums">{clock}</span>
+              </span>
+              <Button variant="ghost" size="lg" onClick={() => setNeedsYou(true)}>
+                Show the page
+              </Button>
+              <Button variant="ghost" size="lg" onClick={onClose}>
+                Hide
               </Button>
             </>
           ) : phase === 'waiting' ? (

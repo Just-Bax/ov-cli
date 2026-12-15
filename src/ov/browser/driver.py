@@ -35,7 +35,7 @@ class Driver(Hands):
 
     def goto(self, url: str) -> None:
         try:
-            self.page.goto(url, wait_until="domcontentloaded", timeout=NAV_TIMEOUT_MS)
+            self.page.goto(url, wait_until="commit", timeout=NAV_TIMEOUT_MS)
         except PlaywrightTimeout:
             raise BrowserError(SLOW_PAGE.format(url=url, seconds=NAV_TIMEOUT_MS // MS_PER_SECOND)) from None
         self._refs = set()

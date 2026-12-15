@@ -161,8 +161,9 @@ SELECT = partial(
 WAIT = partial(
     Tool,
     "browser_wait",
-    "Wait until the page shows a text, matches a Playwright locator, or its URL contains a part. Use it after "
-    "starting something slow instead of looking again and again. With only seconds it just pauses.",
+    "Wait until the page shows a text, matches a Playwright locator, or its URL contains a part. Every action and "
+    "snapshot already waits for the page to finish loading, so use this only for something specific that comes "
+    "later, such as a job result. With only seconds it just pauses.",
     {
         "text": string_param("Text that must appear"),
         "locator": string_param("Playwright selector that must match"),

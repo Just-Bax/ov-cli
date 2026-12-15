@@ -106,6 +106,37 @@ NODE_SCRIPT = (
 TEXT_SCRIPT = "() => document.body ? document.body.innerText : ''"
 ELEMENT_SCRIPT = "(el, { x, y, nameChars, valueChars }) => {" + HELPERS + " return describe(el, [x, y]); }"
 READY_SCRIPT = "() => document.readyState"
+SETTLED_SCRIPT = """
+() => {
+  const LOADER = /(^|[\\s_-])((pre)?load(er|ing)|spinner|strobe)/i;
+  const CANDIDATES =
+    '[aria-busy="true"], [class*="load" i], [class*="spinner" i], [class*="strobe" i], ' +
+    '[id*="load" i], [id*="spinner" i]';
+  const shown = (el) => {
+    if (!el.getClientRects().length) return false;
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    return style.visibility !== 'hidden' && Number(style.opacity) > 0 && box.width >= 4 && box.height >= 4;
+  };
+  let loaders = 0;
+  for (const el of document.querySelectorAll(CANDIDATES)) {
+    const busy = el.getAttribute('aria-busy') === 'true';
+    if ((busy || LOADER.test(`${el.getAttribute('class') || ''} ${el.id}`)) && shown(el)) loaders += 1;
+  }
+  return { state: document.readyState, loaders };
+}
+"""
+ASK_SCRIPT = """
+() => {
+  const FIELDS =
+    'input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="tel"], ' +
+    'input[type="number"], input[type="search"], textarea, [contenteditable="true"]';
+  const typing = [...document.querySelectorAll(FIELDS)].some(
+    (el) => !el.disabled && !el.readOnly && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden',
+  );
+  return { complete: document.readyState === 'complete', typing };
+}
+"""
 
 PICKER_SCRIPT = """
 (() => {

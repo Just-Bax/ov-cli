@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 from ov.agent.engine.guard import Effect
 from ov.agent.tools.base import ToolContext, ToolError, approved
+from ov.agent.tools.browser.page import settle
 from ov.browser.pilot import Pilot
 
 GUARD_TEXT_CHARS = 200
@@ -47,6 +48,7 @@ def check(ctx: ToolContext, pilot: Pilot, action: str, say: str) -> None:
     if ctx.full_access():
         return
 
+    settle(ctx, pilot)
     title, url = pilot.where()
     place = f"{title} | {urlsplit(url).path}"
     verdict = ctx.judge_page_action(f"<action>{action}</action>\n<page>{place}</page>")

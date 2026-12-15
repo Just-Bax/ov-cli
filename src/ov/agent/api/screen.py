@@ -12,7 +12,7 @@ from ov.agent.engine.cancel import Cancel
 from ov.browser.cdp import CdpError, Session, browser_ready, pages
 from ov.browser.model import Element
 from ov.browser.reader import NAME_CHARS, VALUE_CHARS
-from ov.browser.scripts import NODE_SCRIPT
+from ov.browser.scripts import ASK_SCRIPT, NODE_SCRIPT
 from ov.onevizion.login import SCREEN_BOOST_ENV, SCREEN_PORT_ENV, SCREEN_SIZE_ENV
 
 CONNECT_WAIT_SECONDS = 600
@@ -37,6 +37,10 @@ NOTE_AFTER_SECONDS = 3
 PROBE_SECONDS = 1.0
 DESCRIBE_SECONDS = 1.0
 PROBE = {"expression": "0"}
+ASK_CHECK_SECONDS = 0.5
+ASK_TYPING_SECONDS = 0.8
+ASK_STILL_SECONDS = 2.5
+ASK_CHECK = {"expression": f"({ASK_SCRIPT})()", "returnByValue": True}
 BUSY_NOTE = "The page is busy or showing a dialog, so it draws nothing yet. It appears here as soon as it is free."
 NOT_STARTED = "The browser did not start."
 
@@ -63,6 +67,7 @@ NAVIGATION_ACTIONS = {"back": "went back a page", "reload": "reloaded the page"}
 Key = tuple[str, str]
 Follow = Callable[[], str | None]
 Watch = Callable[[str], None]
+AsksOn = Callable[[str], bool]
 
 
 class ScreenError(Exception):
@@ -96,6 +101,9 @@ class Screen:
         self.cancel = Cancel()
         self.follow: Follow | None = None
         self.watch: Watch | None = None
+        self.asks_on: AsksOn | None = None
+        self.asking = False
+        self._asker = _Asker()
         self._changed = threading.Condition()
         self._input: queue.SimpleQueue[dict[str, Any]] = queue.SimpleQueue()
         self._stop = threading.Event()
@@ -209,6 +217,9 @@ class Screen:
         view.take(session.events(self._pause(view)))
         view.flush()
         self._apply_input(session)
+        if self.asks_on is not None and not self.asking and self._asker.asks(session, target["url"], self.asks_on):
+            self.asking = True
+            self._publish()
 
     def _pause(self, view: _View) -> float:
         if time.monotonic() - max(self._acted_at, view.framed_at) < ACTIVE_SECONDS:
@@ -296,6 +307,48 @@ def _element_at(cdp: Any, at: dict[str, int]) -> dict[str, Any] | None:
         DESCRIBE_SECONDS,
     )
     return found["result"].get("value")
+
+
+class _Asker:
+    def __init__(self) -> None:
+        self._session: Session | None = None
+        self._request: int | None = None
+        self._checked_at = 0.0
+        self._typing_since: float | None = None
+        self._still: tuple[str, float] | None = None
+
+    def asks(self, session: Session, url: str, applies: AsksOn) -> bool:
+        if session is not self._session:
+            self._session, self._request = session, None
+
+        if self._request is None:
+            if time.monotonic() - self._checked_at >= ASK_CHECK_SECONDS:
+                self._checked_at = time.monotonic()
+                self._request = session.request("Runtime.evaluate", ASK_CHECK)
+            return False
+
+        if not session.replied(self._request):
+            return False
+        found = session.result(self._request)
+        self._request = None
+        if found is None or "exceptionDetails" in found:
+            return False
+        return self._judge(url, found["result"]["value"], applies)
+
+    def _judge(self, url: str, page: dict[str, Any], applies: AsksOn) -> bool:
+        if not applies(url) or not page.get("complete"):
+            self._typing_since, self._still = None, None
+            return False
+
+        now = time.monotonic()
+        if self._still is None or self._still[0] != url:
+            self._still = (url, now)
+        if not page.get("typing"):
+            self._typing_since = None
+        elif self._typing_since is None:
+            self._typing_since = now
+        typing = self._typing_since is not None and now - self._typing_since >= ASK_TYPING_SECONDS
+        return typing or now - self._still[1] >= ASK_STILL_SECONDS
 
 
 class _View:

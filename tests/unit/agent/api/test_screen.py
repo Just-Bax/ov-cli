@@ -231,3 +231,56 @@ def test_reload_is_an_input_the_screen_takes():
     cdp = _DescribingCdp(None)
     _apply(cdp, _checked({"type": "reload"}))
     assert cdp.sent == ["Page.reload"]
+
+
+LOGIN_URL = "https://acme.onevizion.test/Login.do"
+HOME_URL = "https://acme.onevizion.test/Home.do"
+
+
+def _on_login_page(url):
+    return url == LOGIN_URL
+
+
+def _judged(monkeypatch, checks):
+    from ov.agent.api import screen as module
+
+    asker = module._Asker()
+    answers = []
+    for at, url, page in checks:
+        monkeypatch.setattr(module.time, "monotonic", lambda at=at: at)
+        answers.append(asker._judge(url, page, _on_login_page))
+    return answers
+
+
+def test_a_login_form_that_stays_asks_for_the_user(monkeypatch):
+    form = {"complete": True, "typing": True}
+
+    assert _judged(monkeypatch, [(0.0, LOGIN_URL, form), (0.5, LOGIN_URL, form), (1.0, LOGIN_URL, form)]) == [
+        False,
+        False,
+        True,
+    ]
+
+
+def test_a_form_that_flashes_past_during_single_sign_on_does_not_ask(monkeypatch):
+    form, redirecting = {"complete": True, "typing": True}, {"complete": False, "typing": False}
+
+    assert _judged(monkeypatch, [(0.0, LOGIN_URL, form), (0.5, LOGIN_URL, redirecting), (1.0, HOME_URL, form)]) == [
+        False,
+        False,
+        False,
+    ]
+
+
+def test_a_page_that_sits_still_asks_for_the_user(monkeypatch):
+    picker = {"complete": True, "typing": False}
+
+    answers = _judged(monkeypatch, [(0.0, LOGIN_URL, picker), (2.0, LOGIN_URL, picker), (2.6, LOGIN_URL, picker)])
+
+    assert answers == [False, False, True]
+
+
+def test_a_signed_in_page_never_asks(monkeypatch):
+    form = {"complete": True, "typing": True}
+
+    assert not any(_judged(monkeypatch, [(t, HOME_URL, form) for t in (0.0, 1.0, 5.0)]))

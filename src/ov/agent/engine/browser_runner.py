@@ -24,6 +24,8 @@ send them together in one browser_steps call (fill the fields, choose the status
 tool call each, then take a snapshot to see the result.
 - Ask for a screenshot (browser_snapshot with screenshot=true) only when the tree does not tell you enough, such \
 as for layout, colors or charts.
+- Every action and snapshot waits on its own until the page has finished loading, so never add waits for loading \
+or spinners. A slow page is not a failure: if a result says the user stopped waiting, report what the page shows.
 - When a browser tool fails, read the error: it says what blocked it. Take a new snapshot and try a different way \
 once. If that also fails, stop and report; never repeat the same action hoping for another result.
 - Give every action a short say line in plain words; the user reads it over the browser.

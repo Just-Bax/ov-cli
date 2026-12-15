@@ -232,6 +232,7 @@ export const api = {
   browserInput: (id: string, events: unknown[]) =>
     post<{ open: boolean }>(`/threads/${id}/browser/input`, { events }),
   closeBrowser: (id: string) => post(`/threads/${id}/browser/close`),
+  stopBrowserWait: (id: string) => post(`/threads/${id}/browser/wait/stop`),
   answerBrowserDialog: (id: string, accept: boolean, text: string) =>
     post(`/threads/${id}/browser/dialog`, { accept, text }),
   browserTab: (id: string, index: number, close: boolean) =>

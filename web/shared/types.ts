@@ -32,6 +32,7 @@ export interface BrowserState {
   pointer?: BrowserPointer | null
   error?: string | null
   loading?: string | null
+  waiting?: { since: number } | null
   tabs?: BrowserTab[]
   dialog?: BrowserDialog | null
 }

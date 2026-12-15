@@ -9,7 +9,7 @@ from playwright.sync_api import Error as PlaywrightError
 
 from ov.core.errors import LoginFailed
 from ov.onevizion import login as login_module
-from ov.onevizion.login import _await_token, _looks_signed_in, _mint
+from ov.onevizion.login import _await_token, _mint, looks_signed_in
 
 HOST = "acme.onevizion.test"
 PROVIDER = "https://login.microsoftonline.com/common/oauth2/authorize"
@@ -116,18 +116,18 @@ def no_sleeping(monkeypatch):
 
 
 def test_the_identity_providers_domain_is_never_minted_against():
-    assert not _looks_signed_in(PROVIDER, HOST)
-    assert not _looks_signed_in("https://acme.okta.com/app/signin", HOST)
+    assert not looks_signed_in(PROVIDER, HOST)
+    assert not looks_signed_in("https://acme.okta.com/app/signin", HOST)
 
 
 def test_the_instances_own_login_pages_do_not_count_as_signed_in():
     for path in ("/Login.do", "/LoginFull.do", "/saml/SSO", "/mfa/FormMfaAuthCode.do"):
-        assert not _looks_signed_in(f"{BASE_URL}{path}", HOST)
+        assert not looks_signed_in(f"{BASE_URL}{path}", HOST)
 
 
 def test_any_other_page_on_the_instance_counts():
-    assert _looks_signed_in(f"{BASE_URL}/Home.do", HOST)
-    assert _looks_signed_in(f"{BASE_URL}/", HOST)
+    assert looks_signed_in(f"{BASE_URL}/Home.do", HOST)
+    assert looks_signed_in(f"{BASE_URL}/", HOST)
 
 
 def test_the_page_script_is_used_when_it_works():

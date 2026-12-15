@@ -6,7 +6,7 @@ import {
   ShieldWarning as ShieldWarningIcon,
   X as CloseIcon,
 } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type {
   Access,
   BrowserDialog,
@@ -22,6 +22,7 @@ import { Button, Shimmer } from '@/components/common/ui'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useLayer } from '@/lib/layers'
+import { MINUTE_MS, SECOND_MS } from '@/lib/time'
 import { APPROVE, REJECT, useAnswer } from './QuestionDock'
 
 const BROWSER_TOOL_PREFIX = 'browser_'
@@ -117,6 +118,52 @@ function Caption({ tool, access }: { tool: ToolActivity | undefined; access: Acc
             {blocked ? 'needs Allow changes' : change ? 'change' : 'read only'}
           </span>
         ) : null}
+      </div>
+    </div>
+  )
+}
+
+const SECONDS_PER_MINUTE = MINUTE_MS / SECOND_MS
+
+function waitedFor(seconds: number): string {
+  if (seconds < SECONDS_PER_MINUTE) return `${seconds}s`
+  return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')}`
+}
+
+function Waiting({ runId, since }: { runId: string; since: number }) {
+  const [now, setNow] = useState(() => Date.now())
+  const [stopping, setStopping] = useState(false)
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), SECOND_MS)
+    return () => clearInterval(timer)
+  }, [])
+
+  const stop = () => {
+    setStopping(true)
+    api.stopBrowserWait(runId).catch((e: Error) => {
+      setStopping(false)
+      reportError(e)
+    })
+  }
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-6">
+      <div className="animate-fade-up pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-[#263238]/85 py-1 pr-1 pl-3.5 text-[12.5px] text-white shadow-[0_6px_20px_rgba(38,50,56,0.3)]">
+        <Shimmer tone="light" className="truncate">
+          Waiting for the page to load
+        </Shimmer>
+        <span className="shrink-0 text-white/60 tabular-nums">
+          {waitedFor(Math.max(0, Math.floor((now - since) / SECOND_MS)))}
+        </span>
+        <button
+          type="button"
+          onClick={stop}
+          disabled={stopping}
+          className="h-7 shrink-0 rounded-full bg-white/15 px-3 text-[12px] font-medium transition-colors hover:bg-white/25 disabled:opacity-60"
+        >
+          {stopping ? 'Stopping' : 'Stop waiting'}
+        </button>
       </div>
     </div>
   )
@@ -351,7 +398,11 @@ export function BrowserPane({
         overlay={(size) => (
           <>
             {browser.pointer ? <Pointer pointer={browser.pointer} size={size} /> : null}
-            <Caption tool={last} access={access} />
+            {browser.waiting ? (
+              <Waiting runId={runId} since={browser.waiting.since} />
+            ) : (
+              <Caption tool={last} access={access} />
+            )}
             {browser.dialog ? (
               <PageDialog
                 key={`${browser.dialog.kind}:${browser.dialog.message}`}

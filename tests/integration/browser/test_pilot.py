@@ -5,7 +5,7 @@ import threading
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 
 import pytest
 
@@ -31,6 +31,7 @@ class Site:
     url: str = ""
     pages: dict[str, bytes] = field(default_factory=dict)
     redirects: dict[str, str] = field(default_factory=dict)
+    delays: dict[str, float] = field(default_factory=dict)
     hits: list[str] = field(default_factory=list)
 
 
@@ -57,6 +58,7 @@ def _serve(site: Site) -> HTTPServer:
                 self.end_headers()
                 return
 
+            time.sleep(site.delays.get(path, 0))
             body = site.pages.get(path)
             self.send_response(200 if body is not None else 404)
             self.send_header("Content-Type", "text/html")
@@ -64,7 +66,7 @@ def _serve(site: Site) -> HTTPServer:
             self.end_headers()
             self.wfile.write(body or b"")
 
-    server = HTTPServer((LOCALHOST, 0), Handler)
+    server = ThreadingHTTPServer((LOCALHOST, 0), Handler)
     site.url = f"http://{LOCALHOST}:{server.server_port}"
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -281,8 +283,9 @@ def test_a_dialog_does_not_stop_the_screen(sites, watched):
     screen, pilot = watched
     instance.pages["/alert"] = ALERT_PAGE
 
+    pilot.goto(f"{instance.url}/alert")
     with pytest.raises(DialogOpen):
-        pilot.goto(f"{instance.url}/alert")
+        pilot.settle(WAIT_SECONDS, threading.Event())
     pilot.answer(True, "")
 
     assert _until(lambda: screen.frame is not None and screen.frame["url"].endswith("/alert"))
@@ -312,3 +315,102 @@ def test_accepting_a_confirm_after_the_click_gave_up_waiting_is_not_an_error(sit
     pilot.answer(True, "")
 
     assert pilot.where()[0] == "saved"
+
+
+LOADER_GONE_SECONDS = 1.5
+LOADER_PAGE = (
+    b"<html><body>Grid<div class='fml_list_loader' style='width:40px;height:40px'>Loading data</div>"
+    b"<script>setTimeout(() => document.querySelector('.fml_list_loader').remove(), 1500)</script></body></html>"
+)
+SPINNER_PAGE = b"<html><body>Dashboard<div class='pl_spinner' style='width:20px;height:20px'></div></body></html>"
+SLOW_DATA_SECONDS = 2
+SLOW_DATA_PAGE = b"<html><body>Report<script>fetch('/data').then(r => r.text())</script></body></html>"
+
+
+def _settled_after(pilot: Pilot, url: str, stop: threading.Event | None = None) -> tuple[bool, float]:
+    pilot.goto(url)
+    started = time.monotonic()
+    ready = pilot.settle(WAIT_SECONDS * 2, stop or threading.Event())
+    return ready, time.monotonic() - started
+
+
+def test_settling_waits_for_a_visible_loader_to_go(sites, pilot):
+    instance, _ = sites
+    instance.pages["/grid"] = LOADER_PAGE
+
+    ready, took = _settled_after(pilot, f"{instance.url}/grid")
+
+    assert ready and LOADER_GONE_SECONDS - 0.5 < took < LOADER_GONE_SECONDS + 2
+
+
+def test_a_spinner_that_never_goes_does_not_hold_settling_forever(sites, pilot):
+    from ov.browser.pages import STALE_LOADER_SECONDS
+
+    instance, _ = sites
+    instance.pages["/dashboard"] = SPINNER_PAGE
+
+    ready, took = _settled_after(pilot, f"{instance.url}/dashboard")
+
+    assert ready and took < STALE_LOADER_SECONDS + 2
+
+
+def test_settling_waits_for_the_page_data_to_arrive(sites, pilot):
+    instance, _ = sites
+    instance.pages["/report"] = SLOW_DATA_PAGE
+    instance.pages["/data"] = b"rows"
+    instance.delays["/data"] = SLOW_DATA_SECONDS
+
+    ready, took = _settled_after(pilot, f"{instance.url}/report")
+
+    assert ready and took > SLOW_DATA_SECONDS - 0.5
+
+
+def test_settling_stops_when_asked(sites, pilot):
+    instance, _ = sites
+    instance.pages["/report"] = SLOW_DATA_PAGE
+    instance.pages["/data"] = b"rows"
+    instance.delays["/data"] = WAIT_SECONDS * 2
+    stop = threading.Event()
+    threading.Timer(0.5, stop.set).start()
+
+    ready, took = _settled_after(pilot, f"{instance.url}/report", stop)
+
+    assert not ready and took < WAIT_SECONDS
+
+
+LOGIN_FORM = b"<html><body><form><input name='un'><input type='password' name='pw'></form></body></html>"
+SSO_LOGIN = (
+    b"<html><body><form><input name='un'></form>"
+    b"<script>setTimeout(() => location.replace('/Home.do'), 300)</script></body></html>"
+)
+HOME_PAGE = b"<html><body>Home</body></html>"
+SSO_SETTLE_SECONDS = 4
+
+
+def _sign_in_page(url: str) -> bool:
+    return "/Login.do" in url
+
+
+def test_a_login_form_asks_for_the_user(sites, watched):
+    instance, _ = sites
+    screen, pilot = watched
+    screen.asks_on = _sign_in_page
+    instance.pages["/Login.do"] = LOGIN_FORM
+
+    pilot.goto(f"{instance.url}/Login.do")
+
+    assert _until(lambda: screen.asking)
+
+
+def test_single_sign_on_that_finishes_by_itself_never_asks(sites, watched):
+    instance, _ = sites
+    screen, pilot = watched
+    screen.asks_on = _sign_in_page
+    instance.pages["/Login.do"] = SSO_LOGIN
+    instance.pages["/Home.do"] = HOME_PAGE
+
+    pilot.goto(f"{instance.url}/Login.do")
+
+    assert _until(lambda: screen.frame is not None and screen.frame["url"].endswith("/Home.do"))
+    time.sleep(SSO_SETTLE_SECONDS)
+    assert not screen.asking

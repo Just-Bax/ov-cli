@@ -202,7 +202,7 @@ def _try_signed_in_tabs(
     context: Any, pages: list[Any], urls: list[str], base_url: str, verify: bool
 ) -> tuple[dict[str, Any] | None, str, bool]:
     host = _host(base_url)
-    ready = [page for page, url in zip(pages, urls, strict=True) if _looks_signed_in(url, host)]
+    ready = [page for page, url in zip(pages, urls, strict=True) if looks_signed_in(url, host)]
     if not ready:
         return None, f"no tab is on {host} yet", False
 
@@ -261,7 +261,7 @@ def _live_pages(context: Any) -> list[Any]:
     return live
 
 
-def _looks_signed_in(url: str, host: str) -> bool:
+def looks_signed_in(url: str, host: str) -> bool:
     parts = urlsplit(url)
     if not parts.hostname or parts.hostname.lower() != host.lower():
         return False
