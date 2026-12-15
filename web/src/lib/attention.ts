@@ -1,6 +1,7 @@
 import type { RunList, RunStatus } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
 import { go } from '@/lib/route'
+import { UUID } from '@/lib/ids'
 
 export interface StatusChange {
   kind: 'status'
@@ -17,7 +18,7 @@ const RING_COLOR = '#ffffff'
 const ICON_URL = '/favicon.svg'
 const NOTIFICATION_ICON = '/icon-192.png'
 const APP_TITLE = 'OV Agent'
-const THREAD_HASH = /^#\/thread\/([a-z0-9]+)/
+const THREAD_HASH = new RegExp(`^#/thread/(${UUID.source})`)
 
 const MESSAGES: Partial<Record<RunStatus, string>> = {
   waiting: 'Needs your answer',

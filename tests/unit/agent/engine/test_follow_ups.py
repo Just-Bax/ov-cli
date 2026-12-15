@@ -10,6 +10,16 @@ from ov.agent.instances.ovproc import OvResult
 from ov.agent.integrations.copilot import StreamResult
 from ov.agent.storage import db
 from ov.agent.storage.models import Access
+from ov.core.ids import new_id
+
+EDIT_ID = new_id()
+FILES_ID = new_id()
+HOLD_ID = new_id()
+IDS_ID = new_id()
+LOAD_ID = new_id()
+MOVE_ID = new_id()
+STEERSTOP_ID = new_id()
+STEER_ID = new_id()
 
 BREAK = "\n\n"
 
@@ -134,8 +144,8 @@ def test_a_steer_reaches_claude_with_the_next_tool_result(logged_in, monkeypatch
     from ov.agent.engine.run_manager import runs
     from ov.agent.storage import db
 
-    db.create_thread("rsteer", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("rsteer")
+    db.create_thread(STEER_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(STEER_ID)
     run._busy = True
     monkeypatch.setattr(run, "call_tool_named", lambda name, args: ("rows", []))
     run.follow_up(new_message_id(), "skip VHMKFBC_PKG", [], steer=False)
@@ -160,8 +170,8 @@ def test_an_edited_queued_message_keeps_its_place(logged_in):
     from ov.agent.engine.run_common import RunError
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("redit", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("redit")
+    db.create_thread(EDIT_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(EDIT_ID)
     run._busy = True
     run.follow_up(new_message_id(), "first", [], steer=False)
     run.follow_up(new_message_id(), "second", [], steer=False)
@@ -188,8 +198,8 @@ def test_editing_a_queued_message_keeps_drops_and_adds_files(logged_in):
     from ov.agent.engine.run_common import RunError
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rfiles", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("rfiles")
+    db.create_thread(FILES_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(FILES_ID)
     run._busy = True
     run.follow_up(new_message_id(), "look", [_upload("a.txt", b"aa"), _upload("b.txt", b"bbb")], steer=False)
     queued = run.state["queued"][0]["id"]
@@ -208,8 +218,8 @@ def test_queued_messages_can_be_reordered(logged_in):
     from ov.agent.engine.run_common import RunError
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rmove", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("rmove")
+    db.create_thread(MOVE_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(MOVE_ID)
     run._busy = True
     for text in ("a", "b", "c"):
         run.follow_up(new_message_id(), text, [], steer=False)
@@ -229,8 +239,8 @@ def test_stop_holds_the_queue_until_it_is_resumed(logged_in, monkeypatch):
     from ov.agent.engine.run_common import RunError
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rhold", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("rhold")
+    db.create_thread(HOLD_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(HOLD_ID)
     run._busy = True
     run.follow_up(new_message_id(), "now", [], steer=False)
     run.follow_up(new_message_id(), "later", [], steer=False)
@@ -257,8 +267,8 @@ def test_stop_holds_the_queue_until_it_is_resumed(logged_in, monkeypatch):
 def test_a_steer_left_by_a_stop_waits_and_goes_before_the_next_message(logged_in, monkeypatch):
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rsteerstop", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("rsteerstop")
+    db.create_thread(STEERSTOP_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(STEERSTOP_ID)
     started: list[str] = []
     monkeypatch.setattr(run, "_spawn", lambda target, *args: started.append(target.__name__))
     run.messages.append({"role": "system", "content": "s"})
@@ -281,14 +291,14 @@ def test_a_steer_left_by_a_stop_waits_and_goes_before_the_next_message(logged_in
 def test_a_reloaded_thread_holds_its_queue(logged_in):
     from ov.agent.engine.run_manager import RunManager, runs
 
-    db.create_thread("rload", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("rload")
+    db.create_thread(LOAD_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(LOAD_ID)
     run._busy = True
     run.follow_up(new_message_id(), "kept", [], steer=False)
     run.follow_up(new_message_id(), "steered", [], steer=True)
     run._busy = False
 
-    loaded = RunManager().get("rload")
+    loaded = RunManager().get(LOAD_ID)
     assert loaded is not None
     assert [m["text"] for m in loaded.state["queued"]] == ["kept"] and loaded.state["queueHeld"]
     assert [m["text"] for m, _ in loaded._steers] == ["steered"]
@@ -346,17 +356,18 @@ def test_a_follow_up_needs_a_new_well_formed_id(logged_in):
     from ov.agent.engine.run_common import RunError
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rids", "t", "claude", "m", instance=None, access=Access.READ)
-    run = runs.get("rids")
+    db.create_thread(IDS_ID, "t", "claude", "m", instance=None, access=Access.READ)
+    run = runs.get(IDS_ID)
     run._busy = True
 
-    with pytest.raises(RunError, match="message id looks like"):
-        run.follow_up("bad id", "hi", [], steer=False)
+    with pytest.raises(RunError, match="message id is a lowercase UUID"):
+        run.follow_up("u_client_000001", "hi", [], steer=False)
 
-    run.follow_up("u_client_000001", "hi", [], steer=False)
+    message_id = new_id()
+    run.follow_up(message_id, "hi", [], steer=False)
     with pytest.raises(RunError, match="already sent"):
-        run.follow_up("u_client_000001", "again", [], steer=False)
-    assert [m["id"] for m in run.state["queued"]] == ["u_client_000001"]
+        run.follow_up(message_id, "again", [], steer=False)
+    assert [m["id"] for m in run.state["queued"]] == [message_id]
     run._busy = False
 
 

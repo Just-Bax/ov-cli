@@ -7,6 +7,9 @@ from helpers.agent import wait_done, wait_for
 
 from ov.agent.integrations.copilot import StreamResult, Usage
 from ov.agent.storage import db
+from ov.core.ids import new_id
+
+CASE_ID = new_id()
 
 
 def test_titles_are_cleaned_and_kept_short():
@@ -84,8 +87,8 @@ def test_only_the_preloaded_case_names_the_thread(logged_in, monkeypatch):
     }
     monkeypatch.setattr("ov.agent.engine.cases.load_case", lambda ref, work_dir, cancel: bundles[ref])
     monkeypatch.setattr("ov.agent.engine.cases.render", lambda bundle, work_dir: bundle["title"])
-    db.create_thread("rcase", "Kafka sync", "copilot", "m", instance=None, access=Access.READ)
-    run = runs.get("rcase")
+    db.create_thread(CASE_ID, "Kafka sync", "copilot", "m", instance=None, access=Access.READ)
+    run = runs.get(CASE_ID)
 
     run.read_case("C1", run.cancel)
     run.read_case("C2", run.cancel)

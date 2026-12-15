@@ -11,6 +11,13 @@ from ov.agent.instances.ovproc import OvResult
 from ov.agent.integrations.copilot import StreamResult
 from ov.agent.storage import db, models
 from ov.agent.storage.models import Access
+from ov.core.ids import new_id
+
+BACK_ID = new_id()
+DEL_ID = new_id()
+NAP_ID = new_id()
+PIN_ID = new_id()
+WAKE_ID = new_id()
 
 STOP_SECONDS = 5
 JSON_HEADERS = {"Content-Type": "application/json"}
@@ -83,45 +90,43 @@ def test_cost_routes_answer(agent_server):
 
 
 def test_pinned_and_snoozed_threads(agent_server):
-    db.create_thread("rpin", "Pinned", "copilot", "m", instance=None, access=Access.READ)
-    db.create_thread("rnap", "Napping", "copilot", "m", instance=None, access=Access.READ)
+    db.create_thread(PIN_ID, "Pinned", "copilot", "m", instance=None, access=Access.READ)
+    db.create_thread(NAP_ID, "Napping", "copilot", "m", instance=None, access=Access.READ)
     assert (
-        httpx.post(f"{agent_server}/api/threads/rpin/pin", json={"pinned": True}, headers=JSON_HEADERS).status_code
+        httpx.post(f"{agent_server}/api/threads/{PIN_ID}/pin", json={"pinned": True}, headers=JSON_HEADERS).status_code
         == 200
     )
     later = db.now_ms() + 3_600_000
+    snooze_url = f"{agent_server}/api/threads/{NAP_ID}/snooze"
+    assert httpx.post(snooze_url, json={"until": later}, headers=JSON_HEADERS).status_code == 200
     assert (
-        httpx.post(f"{agent_server}/api/threads/rnap/snooze", json={"until": later}, headers=JSON_HEADERS).status_code
-        == 200
-    )
-    assert (
-        httpx.post(f"{agent_server}/api/threads/rnap/snooze", json={"until": 5}, headers=JSON_HEADERS).status_code
+        httpx.post(f"{agent_server}/api/threads/{NAP_ID}/snooze", json={"until": 5}, headers=JSON_HEADERS).status_code
         == 400
     )
 
     listed = httpx.get(f"{agent_server}/api/threads").json()
-    assert [r["id"] for r in listed["active"]] == ["rpin"] and listed["active"][0]["pinned"]
+    assert [r["id"] for r in listed["active"]] == [PIN_ID] and listed["active"][0]["pinned"]
     assert listed["snoozed"][0]["snoozedUntil"] == later
 
     with db._begin() as conn:
-        conn.execute(update(models.Thread).where(models.Thread.id == "rnap").values(snoozed_until=db.now_ms() - 1))
+        conn.execute(update(models.Thread).where(models.Thread.id == NAP_ID).values(snoozed_until=db.now_ms() - 1))
 
-    assert {r["id"] for r in httpx.get(f"{agent_server}/api/threads").json()["active"]} == {"rpin", "rnap"}
+    assert {r["id"] for r in httpx.get(f"{agent_server}/api/threads").json()["active"]} == {PIN_ID, NAP_ID}
 
 
 def test_deleting_a_thread_removes_everything_it_owns(agent_server):
-    db.create_thread("rdel", "Gone", "copilot", "m", instance=None, access=Access.READ)
-    db.append_event("rdel", 0, {"type": "status", "status": "done"})
-    db.save_messages("rdel", 0, [{"role": "user", "content": "x"}], {0: "u_start"})
-    db.add_usage("rdel", "copilot", "m", "turn", tokens={"input": 1}, nano=5)
+    db.create_thread(DEL_ID, "Gone", "copilot", "m", instance=None, access=Access.READ)
+    db.append_event(DEL_ID, 0, {"type": "status", "status": "done"})
+    db.save_messages(DEL_ID, 0, [{"role": "user", "content": "x"}], {0: new_id()})
+    db.add_usage(DEL_ID, "copilot", "m", "turn", tokens={"input": 1}, nano=5)
     from ov.agent.engine.files import run_dir
 
-    (run_dir("rdel") / "note.txt").write_text("x", encoding="utf-8")
+    (run_dir(DEL_ID) / "note.txt").write_text("x", encoding="utf-8")
 
-    assert httpx.delete(f"{agent_server}/api/threads/rdel").status_code == 200
-    assert db.get_thread("rdel") is None and db.load_events("rdel") == []
-    assert db.load_messages("rdel") == ([], {}) and db.thread_cost("rdel")["requests"] == 0
-    assert not run_dir("rdel").exists() or not any(run_dir("rdel").iterdir())
+    assert httpx.delete(f"{agent_server}/api/threads/{DEL_ID}").status_code == 200
+    assert db.get_thread(DEL_ID) is None and db.load_events(DEL_ID) == []
+    assert db.load_messages(DEL_ID) == ([], {}) and db.thread_cost(DEL_ID)["requests"] == 0
+    assert not run_dir(DEL_ID).exists() or not any(run_dir(DEL_ID).iterdir())
 
 
 def _working_thread(monkeypatch):
@@ -187,40 +192,38 @@ def test_an_open_working_thread_is_stopped_and_deleted(logged_in, agent_server, 
 def test_snooze_and_settle_wait_for_an_answer_and_a_waiting_thread_wakes(agent_server):
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rwake", "Wake", "copilot", "m", instance=None, access=Access.READ)
+    db.create_thread(WAKE_ID, "Wake", "copilot", "m", instance=None, access=Access.READ)
     later = db.now_ms() + 3_600_000
-    db.set_snoozed("rwake", later)
-    db.set_settled("rwake", True)
-    run = runs.get("rwake")
+    db.set_snoozed(WAKE_ID, later)
+    db.set_settled(WAKE_ID, True)
+    run = runs.get(WAKE_ID)
 
     run.emit({"type": "status", "status": "waiting"})
 
-    thread = db.get_thread("rwake")
+    thread = db.get_thread(WAKE_ID)
     assert "snoozedUntil" not in thread and "settled" not in thread
-    snoozed = httpx.post(f"{agent_server}/api/threads/rwake/snooze", json={"until": later}, headers=JSON_HEADERS)
-    settled = httpx.post(f"{agent_server}/api/threads/rwake/settle", json={"settled": True}, headers=JSON_HEADERS)
+    snoozed = httpx.post(f"{agent_server}/api/threads/{WAKE_ID}/snooze", json={"until": later}, headers=JSON_HEADERS)
+    settled = httpx.post(f"{agent_server}/api/threads/{WAKE_ID}/settle", json={"settled": True}, headers=JSON_HEADERS)
     assert snoozed.status_code == 400 and "waiting for you" in snoozed.json()["error"]
     assert settled.status_code == 400
 
     run.emit({"type": "status", "status": "running"})
-    assert (
-        httpx.post(f"{agent_server}/api/threads/rwake/snooze", json={"until": later}, headers=JSON_HEADERS).status_code
-        == 200
-    )
+    snooze_url = f"{agent_server}/api/threads/{WAKE_ID}/snooze"
+    assert httpx.post(snooze_url, json={"until": later}, headers=JSON_HEADERS).status_code == 200
     run.emit({"type": "status", "status": "done"})
-    assert "snoozedUntil" not in db.get_thread("rwake")
+    assert "snoozedUntil" not in db.get_thread(WAKE_ID)
 
 
 def test_a_new_turn_brings_a_settled_or_snoozed_thread_back(agent_server):
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rback", "Back", "copilot", "m", instance=None, access=Access.READ)
-    db.set_snoozed("rback", db.now_ms() + 3_600_000)
-    db.set_settled("rback", True)
+    db.create_thread(BACK_ID, "Back", "copilot", "m", instance=None, access=Access.READ)
+    db.set_snoozed(BACK_ID, db.now_ms() + 3_600_000)
+    db.set_settled(BACK_ID, True)
 
-    runs.get("rback").emit({"type": "status", "status": "running"})
+    runs.get(BACK_ID).emit({"type": "status", "status": "running"})
 
-    thread = db.get_thread("rback")
+    thread = db.get_thread(BACK_ID)
     assert "snoozedUntil" not in thread and "settled" not in thread
 
 

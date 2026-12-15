@@ -8,7 +8,7 @@ from ov.agent.engine.cancel import Cancel
 from ov.agent.engine.files import within
 from ov.agent.instances import datasets
 from ov.agent.instances.ovproc import find_instance
-from ov.agent.tools.base import Tool, ToolContext, ToolError, brief, int_param, mask_secrets, serial, string_param
+from ov.agent.tools.base import Tool, ToolContext, ToolError, brief, int_param, mask_secrets, string_param
 from ov.agent.tools.onevizion import (
     INSTANCE,
     alias_for,
@@ -17,6 +17,7 @@ from ov.agent.tools.onevizion import (
     require_test_sql,
     target_instance,
 )
+from ov.core.ids import new_id
 
 DEFAULT_ROWS = 500
 PREVIEW_ROWS = 10
@@ -148,7 +149,7 @@ def _grid(args: dict[str, Any], ctx: ToolContext) -> str:
 
     found = find_instance(alias or str(args.get("instance") or ctx.instance))
     grid = {
-        "id": f"grid_{int(time.time() * 1000)}_{serial()}",
+        "id": new_id(),
         "title": str(args["title"]),
         "columns": columns,
         "rows": rows,

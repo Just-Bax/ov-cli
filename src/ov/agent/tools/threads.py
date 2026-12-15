@@ -16,11 +16,11 @@ from ov.agent.tools.base import (
     brief,
     clip,
     int_param,
-    serial,
     string_param,
 )
+from ov.core.ids import UUID_PATTERN, new_id
 
-THREAD_ID = re.compile(r"([a-z0-9]+)\)?/?$")
+THREAD_ID = re.compile(f"({UUID_PATTERN})\\)?/?$")
 MIN_SEARCH_CHARS = 3
 LIST_TIME_FORMAT = "%Y-%m-%d %H:%M"
 MS_PER_SECOND = 1000
@@ -40,7 +40,7 @@ OPEN_SCOPES: dict[str, Callable[[dict[str, Any]], bool]] = {
 SCOPES = (*OPEN_SCOPES, "settled")
 ONLY_WHEN_ASKED = "Only when the user asks for it."
 
-THREAD_PARAM = string_param("Thread id, like rmvz9w924azo9, or its link")
+THREAD_PARAM = string_param("Thread id, a UUID like 0193f6c2-8a1e-7c3b-9d2f-4e5a6b7c8d9e, or its link")
 OWN_THREAD_PARAM = string_param("Thread id or link; leave out for this thread")
 ACCESS_PARAM = {
     "type": "string",
@@ -189,7 +189,7 @@ def _send(args: dict[str, Any], ctx: ToolContext) -> str:
         raise ToolError("Give the message text.")
 
     _check_access(run, ctx)
-    run.follow_up(f"u_agent_{db.now_ms()}_{serial()}", _from_here(text, ctx), [], args.get("steer") is True)
+    run.follow_up(new_id(), _from_here(text, ctx), [], args.get("steer") is True)
     db.set_settled(run.id, False)
     db.set_snoozed(run.id, None)
     status_feed.publish({"kind": "list"})

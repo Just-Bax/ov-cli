@@ -5,12 +5,13 @@ from typing import Any
 from ov.agent.engine import cases
 from ov.agent.engine.cancel import Cancel
 from ov.agent.engine.run_branch import INHERITED_REVERT
-from ov.agent.engine.run_common import RunError, uid
+from ov.agent.engine.run_common import RunError
 from ov.agent.engine.run_titles import TITLE_CHARS, short_title
 from ov.agent.engine.run_tools import TOOL_ERROR_CHARS, TOOL_OUTPUT_CHARS
 from ov.agent.storage import db
 from ov.agent.tools import grid as grids
 from ov.agent.tools.base import clip
+from ov.core.ids import new_id
 
 LOGIN_ATTEMPTS = 2
 REVERT_REQUEST = (
@@ -22,7 +23,7 @@ DONE = "done"
 
 class OneVizionMixin:
     def _preload_case(self, ref: str) -> str:
-        tool = {"id": uid("load"), "name": "ov_case", "label": f"Read case {ref} from trackor"}
+        tool = {"id": new_id(), "name": "ov_case", "label": f"Read case {ref} from trackor"}
         started = db.now_ms()
         self.emit({"type": "tool", "tool": {**tool, "status": "running"}})
         try:
@@ -103,4 +104,4 @@ class OneVizionMixin:
         if not change or change["state"] != DONE or not change["updated"]:
             raise RunError("Only a finished data change that updated rows can be reverted.")
 
-        self.follow_up(uid("u"), REVERT_REQUEST.format(title=grid["title"], id=grid_id), [], False)
+        self.follow_up(new_id(), REVERT_REQUEST.format(title=grid["title"], id=grid_id), [], False)

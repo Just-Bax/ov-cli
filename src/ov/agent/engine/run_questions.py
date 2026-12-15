@@ -3,10 +3,11 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from ov.agent.engine.run_common import RunError, uid
+from ov.agent.engine.run_common import RunError
 from ov.agent.instances.ovproc import login as ov_login
 from ov.agent.instances.ovproc import signed_in_row, url_for
 from ov.agent.tools.base import APPROVE, REJECT, Approval
+from ov.core.ids import new_id
 from ov.onevizion.session import STATIC_MODES
 
 LOGIN_MESSAGE_CHARS = 300
@@ -54,7 +55,7 @@ class QuestionsMixin:
         return Approval(answers == [APPROVE], note)
 
     def _ask(self, entry: dict[str, Any]) -> tuple[list[str], str]:
-        entry = {"id": uid("q"), **entry}
+        entry = {"id": new_id(), **entry}
         tool_id = getattr(self._local, "tool", "")
         if tool_id:
             entry["toolId"] = tool_id
@@ -100,7 +101,7 @@ class QuestionsMixin:
                 None,
             )
 
-            login_id = existing["id"] if existing else uid("login")
+            login_id = existing["id"] if existing else new_id()
             waiter = self._logins.setdefault(login_id, (threading.Event(), []))
             if existing is None:
                 prompt = {

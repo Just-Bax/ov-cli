@@ -24,7 +24,8 @@ import { AccessPicker } from '@/components/composer/AccessPicker'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { forgetDraft, loadText } from '@/lib/drafts'
-import { fileOf, newMessageId, useApply } from '@/lib/optimistic'
+import { newId } from '@/lib/ids'
+import { fileOf, useApply } from '@/lib/optimistic'
 import { useQueueActions } from '@/lib/queueActions'
 import { patchLocally } from '@/lib/runs'
 import { useProvider } from '@/lib/settings'
@@ -158,7 +159,7 @@ export function RunFooter({
 
   const sendFollowUp = async (text: string, files: File[], mode: FollowUp) => {
     const message: ChatMessage = {
-      id: newMessageId(),
+      id: newId(),
       role: 'user',
       text,
       ts: Date.now(),

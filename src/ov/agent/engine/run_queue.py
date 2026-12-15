@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import re
 import shutil
 from typing import Any
 
@@ -18,9 +17,9 @@ from ov.agent.engine.mentions import relink, renames, with_skills
 from ov.agent.engine.prompt import stamped
 from ov.agent.engine.run_common import RunError
 from ov.agent.storage import db
+from ov.core.ids import UUID_ONLY
 
 STEERED = "[The user wrote while you worked: {text}]"
-MESSAGE_ID = re.compile(r"^u_[A-Za-z0-9_]{6,64}$")
 
 
 class QueueMixin:
@@ -79,8 +78,8 @@ class QueueMixin:
         self._pick_up_queue()
 
     def _check_new_id(self, message_id: str) -> None:
-        if not MESSAGE_ID.match(message_id):
-            raise RunError(f"A message id looks like u_<letters, digits or _>, not {message_id!r}.")
+        if not UUID_ONLY.match(message_id):
+            raise RunError(f"A message id is a lowercase UUID, not {message_id!r}.")
 
         with self._lock:
             known = any(m["id"] == message_id for m in self.state["chat"]) or any(

@@ -17,11 +17,11 @@ from ov.agent.tools.base import (
     ToolError,
     approved,
     brief,
-    serial,
     string_param,
 )
 from ov.agent.tools.onevizion import INSTANCE, alias_for, target_instance, with_sign_in
 from ov.core.errors import OvError
+from ov.core.ids import new_id
 from ov.onevizion.client import Client
 
 KEY_FIELD = "TRACKOR_KEY"
@@ -230,7 +230,7 @@ def _proposal(
         **({"revertOf": revert_of} if revert_of else {}),
     }
     return {
-        "id": f"grid_{int(time.time() * 1000)}_{serial()}",
+        "id": new_id(),
         "title": title,
         "instance": alias,
         "baseUrl": url_for(host),

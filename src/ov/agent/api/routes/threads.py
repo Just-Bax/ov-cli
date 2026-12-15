@@ -15,6 +15,7 @@ from ov.agent.engine.files import attachments_dir, within
 from ov.agent.engine.run_manager import runs
 from ov.agent.storage import db
 from ov.agent.storage.models import Access, FollowUp
+from ov.core.ids import UUID_PATTERN
 
 SETTLED_PAGE = 50
 DEFAULT_TURNS = 10
@@ -78,13 +79,13 @@ def start_run(h: Handler) -> dict[str, str]:
     return {"id": run.id}
 
 
-@route("DELETE", "/api/threads/([a-z0-9]+)")
+@route("DELETE", f"/api/threads/({UUID_PATTERN})")
 def delete_run(_: Handler, run_id: str) -> dict[str, bool]:
     runs.delete(run_id)
     return {"ok": True}
 
 
-@route("GET", "/api/threads/([a-z0-9]+)")
+@route("GET", f"/api/threads/({UUID_PATTERN})")
 def get_run(h: Handler, run_id: str) -> str:
     return require_run(run_id).snapshot(_turns(h))
 
@@ -93,12 +94,12 @@ def _turns(h: Handler) -> int:
     return max(1, min(int(h.query.get("turns", str(DEFAULT_TURNS))), MAX_TURNS))
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/history")
+@route("GET", f"/api/threads/({UUID_PATTERN})/history")
 def run_history(h: Handler, run_id: str) -> str:
     return require_run(run_id).history(int(required(h.query, "end")), _turns(h))
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/search")
+@route("GET", f"/api/threads/({UUID_PATTERN})/search")
 def run_search(h: Handler, run_id: str) -> dict[str, list[int]]:
     query = required(h.query, "q").strip()
     if not query:
@@ -106,20 +107,20 @@ def run_search(h: Handler, run_id: str) -> dict[str, list[int]]:
     return require_run(run_id).search(query)
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/details")
+@route("GET", f"/api/threads/({UUID_PATTERN})/details")
 def run_details(h: Handler, run_id: str) -> str:
     tools = {x for x in h.query.get("tools", "").split(",") if x}
     edits = {x for x in h.query.get("edits", "").split(",") if x}
     return require_run(run_id).details(tools, edits)
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/compact")
+@route("POST", f"/api/threads/({UUID_PATTERN})/compact")
 def compact(_: Handler, run_id: str) -> dict[str, bool]:
     require_run(run_id).compact()
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/branch")
+@route("POST", f"/api/threads/({UUID_PATTERN})/branch")
 def branch(h: Handler, run_id: str) -> dict[str, str]:
     before = h.json().get("before")
     if before is not None and not isinstance(before, str):
@@ -127,12 +128,12 @@ def branch(h: Handler, run_id: str) -> dict[str, str]:
     return {"id": runs.branch(run_id, before).id}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/retry-branch")
+@route("POST", f"/api/threads/({UUID_PATTERN})/retry-branch")
 def retry_branch(h: Handler, run_id: str) -> dict[str, str]:
     return {"id": runs.retry_as_branch(run_id, required(h.json(), "itemId")).id}
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/branches")
+@route("GET", f"/api/threads/({UUID_PATTERN})/branches")
 def branches(_: Handler, run_id: str) -> dict[str, Any]:
     require_thread(run_id)
     return {"branches": db.child_threads(run_id)}
@@ -146,7 +147,7 @@ def search_threads(h: Handler) -> dict[str, Any]:
     return {"threads": db.search_threads(query)}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/pin")
+@route("POST", f"/api/threads/({UUID_PATTERN})/pin")
 def pin(h: Handler, run_id: str) -> dict[str, bool]:
     require_thread(run_id)
 
@@ -165,7 +166,7 @@ def _not_waiting(run_id: str, action: str) -> None:
         raise HttpError(400, f"This thread is waiting for you. Answer it before {action}.")
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/snooze")
+@route("POST", f"/api/threads/({UUID_PATTERN})/snooze")
 def snooze(h: Handler, run_id: str) -> dict[str, bool]:
     require_thread(run_id)
 
@@ -180,7 +181,7 @@ def snooze(h: Handler, run_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/seen")
+@route("POST", f"/api/threads/({UUID_PATTERN})/seen")
 def seen(_: Handler, run_id: str) -> dict[str, bool]:
     require_thread(run_id)
     db.set_seen(run_id)
@@ -188,7 +189,7 @@ def seen(_: Handler, run_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/settle")
+@route("POST", f"/api/threads/({UUID_PATTERN})/settle")
 def settle(h: Handler, run_id: str) -> dict[str, bool]:
     require_thread(run_id)
 
@@ -215,7 +216,7 @@ def status_events(h: Handler) -> None:
         unsubscribe()
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/events")
+@route("GET", f"/api/threads/({UUID_PATTERN})/events")
 def run_events(h: Handler, run_id: str) -> None:
     run = require_run(run_id)
     last = int(required(h.query, "after"))
@@ -241,7 +242,7 @@ def run_events(h: Handler, run_id: str) -> None:
         unsubscribe()
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/answer")
+@route("POST", f"/api/threads/({UUID_PATTERN})/answer")
 def answer(h: Handler, run_id: str) -> dict[str, bool]:
     data = h.json()
     answers = data.get("answers")
@@ -251,7 +252,7 @@ def answer(h: Handler, run_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/login")
+@route("POST", f"/api/threads/({UUID_PATTERN})/login")
 def run_login(h: Handler, run_id: str) -> dict[str, Any]:
     data = h.json()
     run = require_run(run_id)
@@ -260,7 +261,7 @@ def run_login(h: Handler, run_id: str) -> dict[str, Any]:
     return run.login(login_id, bool(data.get("skip")), token, screen_size(data), bool(data.get("remember")))
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/message")
+@route("POST", f"/api/threads/({UUID_PATTERN})/message")
 def message(h: Handler, run_id: str) -> dict[str, bool]:
     data = h.json()
     files = objects(data, "files")
@@ -275,13 +276,13 @@ def message(h: Handler, run_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/grids/([A-Za-z0-9_]+)/rerun")
+@route("POST", f"/api/threads/({UUID_PATTERN})/grids/([A-Za-z0-9_-]+)/rerun")
 def rerun_grid(_: Handler, run_id: str, grid_id: str) -> dict[str, bool]:
     require_run(run_id).rerun_grid(grid_id)
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/grids/([A-Za-z0-9_]+)/revert")
+@route("POST", f"/api/threads/({UUID_PATTERN})/grids/([A-Za-z0-9_-]+)/revert")
 def revert_grid(_: Handler, run_id: str, grid_id: str) -> dict[str, bool]:
     require_run(run_id).revert_grid(grid_id)
     db.set_settled(run_id, False)
@@ -290,25 +291,25 @@ def revert_grid(_: Handler, run_id: str, grid_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/title")
+@route("POST", f"/api/threads/({UUID_PATTERN})/title")
 def rename(h: Handler, run_id: str) -> dict[str, bool]:
     require_run(run_id).rename(required(h.json(), "title"))
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/retry")
+@route("POST", f"/api/threads/({UUID_PATTERN})/retry")
 def retry(h: Handler, run_id: str) -> dict[str, bool]:
     require_run(run_id).retry(required(h.json(), "itemId"))
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/queued/([^/]+)/send")
+@route("POST", f"/api/threads/({UUID_PATTERN})/queued/([^/]+)/send")
 def send_queued(_: Handler, run_id: str, message_id: str) -> dict[str, bool]:
     require_run(run_id).send_queued(message_id)
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/queued/([^/]+)/edit")
+@route("POST", f"/api/threads/({UUID_PATTERN})/queued/([^/]+)/edit")
 def edit_queued(h: Handler, run_id: str, message_id: str) -> dict[str, bool]:
     data = h.json()
     text = str(data.get("text", ""))
@@ -316,7 +317,7 @@ def edit_queued(h: Handler, run_id: str, message_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/queued/([^/]+)/move")
+@route("POST", f"/api/threads/({UUID_PATTERN})/queued/([^/]+)/move")
 def move_queued(h: Handler, run_id: str, message_id: str) -> dict[str, bool]:
     before = h.json().get("before")
     if before is not None and not isinstance(before, str):
@@ -325,25 +326,25 @@ def move_queued(h: Handler, run_id: str, message_id: str) -> dict[str, bool]:
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/queue/resume")
+@route("POST", f"/api/threads/({UUID_PATTERN})/queue/resume")
 def resume_queue(_: Handler, run_id: str) -> dict[str, bool]:
     require_run(run_id).resume_queue()
     return {"ok": True}
 
 
-@route("DELETE", "/api/threads/([a-z0-9]+)/queued/([^/]+)")
+@route("DELETE", f"/api/threads/({UUID_PATTERN})/queued/([^/]+)")
 def remove_queued(_: Handler, run_id: str, message_id: str) -> dict[str, bool]:
     require_run(run_id).remove_queued(message_id)
     return {"ok": True}
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/cost")
+@route("GET", f"/api/threads/({UUID_PATTERN})/cost")
 def run_cost(_: Handler, run_id: str) -> dict[str, Any]:
     require_thread(run_id)
     return db.thread_cost(run_id)
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/export")
+@route("GET", f"/api/threads/({UUID_PATTERN})/export")
 def export_run(h: Handler, run_id: str) -> None:
     run = require_run(run_id)
     name = _UNSAFE_FILE_CHARS.sub("", run.state["summary"]["title"]).strip()[:EXPORT_NAME_CHARS] or run_id
@@ -356,7 +357,7 @@ def export_run(h: Handler, run_id: str) -> None:
     )
 
 
-@route("GET", "/api/threads/([a-z0-9]+)/files/([^/]+)")
+@route("GET", f"/api/threads/({UUID_PATTERN})/files/([^/]+)")
 def run_file(h: Handler, run_id: str, name: str) -> None:
     require_thread(run_id)
     path = within(attachments_dir(run_id), Path(name).name)
@@ -385,25 +386,25 @@ def _access(data: dict[str, Any]) -> Access:
     return access
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/access")
+@route("POST", f"/api/threads/({UUID_PATTERN})/access")
 def access(h: Handler, run_id: str) -> dict[str, bool]:
     require_run(run_id).set_access(_access(h.json()))
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/cancel")
+@route("POST", f"/api/threads/({UUID_PATTERN})/cancel")
 def cancel(_: Handler, run_id: str) -> dict[str, bool]:
     require_run(run_id).stop()
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/tools/([A-Za-z0-9_\\-]+)/background")
+@route("POST", f"/api/threads/({UUID_PATTERN})/tools/([A-Za-z0-9_\\-]+)/background")
 def background_tool(_: Handler, run_id: str, tool_id: str) -> dict[str, bool]:
     require_run(run_id).move_to_background(tool_id)
     return {"ok": True}
 
 
-@route("POST", "/api/threads/([a-z0-9]+)/tools/([A-Za-z0-9_\\-]+)/stop")
+@route("POST", f"/api/threads/({UUID_PATTERN})/tools/([A-Za-z0-9_\\-]+)/stop")
 def stop_tool(_: Handler, run_id: str, tool_id: str) -> dict[str, bool]:
     require_run(run_id).stop_tool(tool_id)
     return {"ok": True}

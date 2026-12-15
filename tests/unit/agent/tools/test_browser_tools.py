@@ -12,6 +12,9 @@ from ov.agent.storage import db
 from ov.agent.tools import browser, tool_named
 from ov.agent.tools.base import ToolError
 from ov.browser.pilot import Aim, BrowserError, Dialog, DialogOpen, Point, Tab, Target, View
+from ov.core.ids import new_id
+
+BROWSE_ID = new_id()
 
 SAVE = Aim(Point(130, 210), 'button "Save" in "Edit Work Order" at (130, 210)', "button")
 SEARCH = Aim(Point(110, 20), 'textbox "Search" at (110, 20)', "textbox")
@@ -524,9 +527,9 @@ def test_opening_the_browser_on_an_ended_web_session_asks_to_sign_in_first(logge
         Run, "require_login", lambda self, host, tenant="", web=False: asked.append((host, web)) or True
     )
     monkeypatch.setattr(Run, "_show_browser", lambda self, found: shown.append(found["alias"]))
-    db.create_thread("rbrowse", "Browse", "copilot", "m", instance="acme", access=Access.READ)
+    db.create_thread(BROWSE_ID, "Browse", "copilot", "m", instance="acme", access=Access.READ)
 
-    runs.get("rbrowse").open_browser("acme")
+    runs.get(BROWSE_ID).open_browser("acme")
     wait_for(lambda: shown)
 
     assert asked == [(find_instance("acme")["host"], True)] and shown == ["acme"]

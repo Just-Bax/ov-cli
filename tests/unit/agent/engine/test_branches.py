@@ -61,7 +61,7 @@ def test_a_branch_starts_with_the_exact_context_and_leaves_the_parent_alone(logg
     assert (branch.state["summary"]["parentId"], branch.state["summary"]["origin"]) == (parent.id, "branch")
     assert branch.state["parent"] == {"id": parent.id, "title": parent.state["summary"]["title"]}
     assert branch.state["inheritedItems"] == parent_items
-    assert branch.state["summary"]["originTurnId"] == "u_start"
+    assert branch.state["summary"]["originTurnId"] == parent.state["chat"][0]["id"]
     assert (branch.provider, branch.model, branch.instance, branch.access) == (
         parent.provider,
         parent.model,
@@ -92,7 +92,7 @@ def test_retry_as_branch_keeps_the_original_and_reruns_the_message_in_the_branch
     assert _texts(sent[-1]) == [_texts(sent[0])[0], "A and B.", _texts(sent[1])[-1]]
     assert branch.state["chat"][-1]["text"] == "Second answer."
     assert parent.state["chat"][-1]["text"] == "First answer."
-    assert branch.state["summary"]["originTurnId"] == "u_start"
+    assert branch.state["summary"]["originTurnId"] == parent.state["chat"][0]["id"]
 
 
 def test_inherited_messages_and_data_changes_cannot_be_redone_in_the_branch(logged_in, monkeypatch):
@@ -107,7 +107,7 @@ def test_inherited_messages_and_data_changes_cannot_be_redone_in_the_branch(logg
     branch = runs.branch(parent.id)
 
     with pytest.raises(RunError, match="came from the thread this one branched from"):
-        branch.retry("u_start")
+        branch.retry(parent.state["chat"][0]["id"])
     with pytest.raises(RunError, match="Revert it there"):
         branch.revert_grid("grid_1")
     assert (run_dir(branch.id) / "notes.txt").read_text(encoding="utf-8") == "kept"

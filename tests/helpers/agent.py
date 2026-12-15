@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import itertools
 import time
 from pathlib import Path
 
@@ -10,6 +9,7 @@ from ov.agent.engine.run_manager import runs
 from ov.agent.engine.run_titles import NAMING_PROMPT, RETITLE_PROMPT
 from ov.agent.storage import db
 from ov.agent.tools.base import APPROVE, Approval
+from ov.core.ids import new_id
 
 RUN_POLLS = 100
 RUN_POLL_SECONDS = 0.05
@@ -107,11 +107,8 @@ class FakeContext:
         return Verdict(effect, f"it is {effect.value}")
 
 
-_message_ids = itertools.count(1)
-
-
 def new_message_id() -> str:
-    return f"u_test_{next(_message_ids):06d}"
+    return new_id()
 
 
 def wait_for(check, polls: int = RUN_POLLS) -> None:

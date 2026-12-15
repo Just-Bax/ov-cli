@@ -9,6 +9,10 @@ from ov.agent.instances.ovproc import OvResult
 from ov.agent.integrations.copilot import StreamResult, Usage
 from ov.agent.storage import db, models
 from ov.agent.storage.models import Access
+from ov.core.ids import new_id
+
+FEED_ID = new_id()
+LIVE_ID = new_id()
 
 
 def test_a_run_streams_calls_tools_and_finishes(logged_in, monkeypatch):
@@ -97,8 +101,8 @@ def test_status_changes_reach_the_status_feed(logged_in):
     from ov.agent.engine.feed import status_feed
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rfeed", "Feed run", "copilot", "m", instance=None, access=Access.READ)
-    run = runs.get("rfeed")
+    db.create_thread(FEED_ID, "Feed run", "copilot", "m", instance=None, access=Access.READ)
+    run = runs.get(FEED_ID)
     channel, unsubscribe = status_feed.subscribe()
     try:
         run._set_status("waiting")
@@ -108,8 +112,8 @@ def test_status_changes_reach_the_status_feed(logged_in):
     finally:
         unsubscribe()
     assert changes == [
-        {"kind": "status", "id": "rfeed", "status": "waiting", "title": "Feed run"},
-        {"kind": "status", "id": "rfeed", "status": "done", "title": "Feed run"},
+        {"kind": "status", "id": FEED_ID, "status": "waiting", "title": "Feed run"},
+        {"kind": "status", "id": FEED_ID, "status": "done", "title": "Feed run"},
     ]
     assert channel.empty()
 
@@ -138,8 +142,8 @@ def test_streamed_text_is_stored_as_one_message_and_reloads(logged_in, monkeypat
 def test_resuming_a_stream_sends_the_partial_message(logged_in):
     from ov.agent.engine.run_manager import runs
 
-    db.create_thread("rlive", "t", "copilot", "m", instance=None, access=Access.READ)
-    run = runs.get("rlive")
+    db.create_thread(LIVE_ID, "t", "copilot", "m", instance=None, access=Access.READ)
+    run = runs.get(LIVE_ID)
     run.stream_text("a1", "Hel")
     channel, unsubscribe, backlog = run.resume(run.seq)
     try:
@@ -158,18 +162,20 @@ def test_resuming_a_stream_sends_the_partial_message(logged_in):
 def test_idle_runs_are_dropped_from_memory_but_never_while_in_use(logged_in):
     from ov.agent.engine.run_manager import EVICT_GRACE_MS, MAX_CACHED_RUNS, runs
 
+    evict_ids = [new_id() for _ in range(MAX_CACHED_RUNS + 3)]
+
     runs._runs.clear()
     held = []
     for n in range(MAX_CACHED_RUNS + 3):
-        db.create_thread(f"revict{n}", "t", "copilot", "m", instance=None, access=Access.READ)
-        held.append(runs.get(f"revict{n}"))
-    assert all(runs.get(f"revict{n}") is held[n] for n in range(MAX_CACHED_RUNS + 3))
+        db.create_thread(evict_ids[n], "t", "copilot", "m", instance=None, access=Access.READ)
+        held.append(runs.get(evict_ids[n]))
+    assert all(runs.get(evict_ids[n]) is held[n] for n in range(MAX_CACHED_RUNS + 3))
 
     for run in held:
         run.touched -= EVICT_GRACE_MS + 1
-    runs.get("revict0")
+    runs.get(evict_ids[0])
     assert len(runs._runs) <= MAX_CACHED_RUNS + 1
-    assert "revict0" in runs._runs and "revict1" not in runs._runs
+    assert evict_ids[0] in runs._runs and evict_ids[1] not in runs._runs
 
 
 def test_a_run_records_what_each_request_cost(logged_in, monkeypatch):

@@ -125,7 +125,7 @@ def test_a_claude_thread_streams_text_records_usage_and_its_session(claude_threa
     assert [m["text"] for m in run.state["chat"] if m["role"] == "assistant"] == ["Hello from Claude."]
     assert run.state["summary"]["cost"] == {"amount": 0.25, "requests": 1}
     assert run.state["session"]["id"] == options.session_id
-    assert run.state["session"]["turns"]["u_start"]["before"] is None
+    assert run.state["session"]["turns"][run.state["chat"][0]["id"]]["before"] is None
 
 
 def test_a_follow_up_resumes_the_same_claude_session(claude_thread):

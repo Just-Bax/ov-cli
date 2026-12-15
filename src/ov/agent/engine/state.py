@@ -20,6 +20,8 @@ WINDOWED = (
     "edits",
     "compactions",
 )
+INDEXED = ("items", "chat", "tools", "changes", "grids", "questions", "logins", "edits", "compactions")
+PRIVATE = ("session", "positions")
 TOOL_DETAIL = ("input", "output")
 EDIT_DETAIL = ("before", "after")
 
@@ -43,20 +45,41 @@ def empty_state(summary: dict[str, Any], access: str) -> State:
         "queueHeld": False,
         "steering": [],
         "session": {"id": None, "turns": {}, "spent": 0.0},
+        "positions": {collection: {} for collection in INDEXED},
     }
 
 
-def _upsert(items: list[dict[str, Any]], new: dict[str, Any], merge: bool = False) -> None:
-    for index, existing in enumerate(items):
-        if existing["id"] == new["id"]:
-            items[index] = {**existing, **new} if merge else new
-            return
-    items.append(new)
+def _key(collection: str, entry: dict[str, Any]) -> str:
+    return f"{entry['kind']}:{entry['id']}" if collection == "items" else entry["id"]
+
+
+def _reindex(state: State, collection: str) -> None:
+    state["positions"][collection] = {_key(collection, x): i for i, x in enumerate(state[collection])}
+
+
+def _find(state: State, collection: str, key: str) -> dict[str, Any] | None:
+    index = state["positions"][collection].get(key)
+    return None if index is None else state[collection][index]
+
+
+def _append(state: State, collection: str, entry: dict[str, Any]) -> None:
+    state["positions"][collection][_key(collection, entry)] = len(state[collection])
+    state[collection].append(entry)
+
+
+def _upsert(state: State, collection: str, new: dict[str, Any], merge: bool = False) -> None:
+    index = state["positions"][collection].get(new["id"])
+    if index is None:
+        _append(state, collection, new)
+        return
+
+    items = state[collection]
+    items[index] = {**items[index], **new} if merge else new
 
 
 def _add_item(state: State, kind: str, item_id: str) -> None:
-    if not any(x["kind"] == kind and x["id"] == item_id for x in state["items"]):
-        state["items"].append({"kind": kind, "id": item_id})
+    if f"{kind}:{item_id}" not in state["positions"]["items"]:
+        _append(state, "items", {"kind": kind, "id": item_id})
 
 
 def _without(messages: list[dict[str, Any]], message_id: str) -> list[dict[str, Any]]:
@@ -109,7 +132,7 @@ def _on_session(session: dict[str, Any], anchor: dict[str, Any]) -> None:
 
 def _on_tool(state: State, stored: Stored) -> None:
     tool = stored["event"]["tool"]
-    _upsert(state["tools"], tool, merge=True)
+    _upsert(state, "tools", tool, merge=True)
     _add_item(state, "tool", tool["id"])
     instance = tool_instance(tool)
     if instance:
@@ -118,12 +141,12 @@ def _on_tool(state: State, stored: Stored) -> None:
 
 def _streamed_message(state: State, stored: Stored) -> dict[str, Any]:
     event = stored["event"]
-    found = next((m for m in state["chat"] if m["id"] == event["messageId"]), None)
+    found = _find(state, "chat", event["messageId"])
     if found is not None:
         return found
 
     message = {"id": event["messageId"], "role": "assistant", "text": "", "ts": stored["ts"]}
-    state["chat"].append(message)
+    _append(state, "chat", message)
     return message
 
 
@@ -141,10 +164,9 @@ def _on_reasoning(state: State, stored: Stored) -> None:
 
 def _on_agent_message(state: State, stored: Stored) -> None:
     event = stored["event"]
-    for message in state["chat"]:
-        if message["id"] == event["messageId"]:
-            message["text"] = event["text"]
-            break
+    message = _find(state, "chat", event["messageId"])
+    if message is not None:
+        message["text"] = event["text"]
     else:
         message = {
             "id": event["messageId"],
@@ -152,7 +174,7 @@ def _on_agent_message(state: State, stored: Stored) -> None:
             "text": event["text"],
             "ts": event.get("ts", stored["ts"]),
         }
-        state["chat"].append(message)
+        _append(state, "chat", message)
 
     if event.get("links"):
         message["links"] = event["links"]
@@ -168,7 +190,11 @@ def _on_user_message(state: State, stored: Stored) -> None:
     state["queued"] = _without(state["queued"], message["id"])
     if not message.get("steer"):
         state["steering"] = [i for i in state["steering"] if i != message["id"]]
-    state["chat"] = [*_without(state["chat"], message["id"]), message]
+    if message["id"] in state["positions"]["chat"]:
+        state["chat"] = [*_without(state["chat"], message["id"]), message]
+        _reindex(state, "chat")
+    else:
+        _append(state, "chat", message)
     _add_item(state, "user", message["id"])
 
 
@@ -180,7 +206,7 @@ def _on_outcome(state: State, stored: Stored) -> None:
 def _upserter(kind: str, collection: str) -> Callable[[State, Stored], None]:
     def apply(state: State, stored: Stored) -> None:
         entry = stored["event"][kind]
-        _upsert(state[collection], entry)
+        _upsert(state, collection, entry)
         _add_item(state, kind, entry["id"])
 
     return apply
@@ -188,19 +214,25 @@ def _upserter(kind: str, collection: str) -> Callable[[State, Stored], None]:
 
 def _on_grid(state: State, stored: Stored) -> None:
     grid = stored["event"]["grid"]
-    _upsert(state["grids"], grid, merge=True)
+    _upsert(state, "grids", grid, merge=True)
     _add_item(state, "grid", grid["id"])
 
 
 def _on_edit(state: State, stored: Stored) -> None:
-    _upsert(state["edits"], stored["event"]["edit"])
+    _upsert(state, "edits", stored["event"]["edit"])
 
 
 def _on_queue_add(state: State, stored: Stored) -> None:
     message = stored["event"]["message"]
-    if any(m["id"] == message["id"] for m in state["chat"]):
+    if message["id"] in state["positions"]["chat"]:
         return
-    _upsert(state["queued"], message)
+
+    queued = state["queued"]
+    at = next((i for i, m in enumerate(queued) if m["id"] == message["id"]), None)
+    if at is None:
+        queued.append(message)
+    else:
+        queued[at] = message
 
 
 def _on_queue_order(state: State, stored: Stored) -> None:
@@ -224,6 +256,8 @@ def _on_rewind(state: State, stored: Stored) -> None:
     state["items"] = state["items"][:index]
     keep = {f"{x['kind']}:{x['id']}" for x in state["items"]}
     state["chat"] = [m for m in state["chat"] if f"{'user' if m['role'] == 'user' else 'text'}:{m['id']}" in keep]
+    _reindex(state, "items")
+    _reindex(state, "chat")
 
     if not (state.get("outcomeId") and f"outcome:{state['outcomeId']}" in keep):
         state.pop("outcome", None)
@@ -334,7 +368,7 @@ def window(state: State, end: int, turns: int) -> State:
 
 def snapshot(state: State, turns: int) -> State:
     return {
-        **{k: v for k, v in state.items() if k not in WINDOWED and k != "session"},
+        **{k: v for k, v in state.items() if k not in WINDOWED and k not in PRIVATE},
         **window(state, len(state["items"]), turns),
         "edits": [_brief(e, EDIT_DETAIL) for e in state["edits"]],
     }

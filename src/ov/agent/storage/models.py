@@ -4,10 +4,11 @@ import json
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Dialect, ForeignKey, Index, Integer, Text, TypeDecorator
+from sqlalchemy import CheckConstraint, Dialect, ForeignKey, Index, Integer, Text, TypeDecorator, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 MAX_STEPS_LIMIT = 500
+TEXT_EVENTS = "type IN ('user_message', 'agent_message')"
 
 
 def thread_fk() -> ForeignKey:
@@ -151,7 +152,10 @@ class Thread(Base):
 
 class Event(Base):
     __tablename__ = "event"
-    __table_args__ = (one_of("type", EventType),)
+    __table_args__ = (
+        one_of("type", EventType),
+        Index("event_by_text", "thread_id", "position", sqlite_where=text(TEXT_EVENTS)),
+    )
 
     thread_id: Mapped[str] = mapped_column(Text, thread_fk(), primary_key=True)
     position: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)

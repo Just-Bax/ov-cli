@@ -4,11 +4,12 @@ import difflib
 import json
 from typing import Any
 
-from ov.agent.engine.run_common import RunError, uid
+from ov.agent.engine.run_common import RunError
 from ov.agent.engine.tasks import Task, TaskContext
 from ov.agent.storage import db
 from ov.agent.tools import callable_names, tool_named
 from ov.agent.tools.base import Tool, ToolError
+from ov.core.ids import new_id
 
 MAX_BACKGROUND_TASKS = 8
 TOOL_INPUT_CHARS = 8000
@@ -79,7 +80,7 @@ class ToolsMixin:
         added, removed = _line_changes(before, after)
         truncated = len(before) > EDIT_CHARS or len(after) > EDIT_CHARS
         edit = {
-            "id": uid("e"),
+            "id": new_id(),
             "toolId": getattr(self._local, "tool", ""),
             "path": path.replace("\\", "/"),
             "created": created,
@@ -101,7 +102,7 @@ class ToolsMixin:
         return images
 
     def call_tool_named(self, name: str, args: dict[str, Any]) -> tuple[str, list[tuple[str, str]]]:
-        call = {"id": uid("c"), "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+        call = {"id": new_id(), "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
         output = self.call_tool(call)
         return output, self.take_images()
 

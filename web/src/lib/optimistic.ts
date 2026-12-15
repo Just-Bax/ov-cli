@@ -17,10 +17,6 @@ export function useApply(): Apply {
   return apply
 }
 
-export function newMessageId(): string {
-  return `u_${crypto.randomUUID().replace(/-/g, '')}`
-}
-
 export function kindOf(file: File): MessageFile['kind'] {
   if (EMAIL_NAME.test(file.name)) return 'email'
   if (file.type.startsWith(IMAGE_TYPE)) return 'image'

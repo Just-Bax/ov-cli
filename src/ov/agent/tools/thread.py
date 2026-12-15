@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import time
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +15,11 @@ from ov.agent.tools.base import (
     brief,
     clip,
     int_param,
-    serial,
     string_param,
     strings_param,
 )
 from ov.agent.tools.onevizion import INSTANCE, entity_link, run_sql
+from ov.core.ids import new_id
 
 MAX_WAIT_SECONDS = 1800
 DEFAULT_WAIT_EVERY_SECONDS = 30
@@ -162,7 +161,7 @@ def _propose_change(args: dict[str, Any], ctx: ToolContext) -> str:
     entity_id = str(args["entity_id"]) if args.get("entity_id") else None
     instance = str(args.get("instance") or ctx.instance) or None
     change = {
-        "id": f"chg_{int(time.time() * 1000)}_{serial()}",
+        "id": new_id(),
         "title": str(args["title"]),
         "entityType": entity_type,
         "entityId": entity_id,

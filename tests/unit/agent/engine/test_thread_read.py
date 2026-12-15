@@ -5,6 +5,7 @@ from helpers.agent import wait_done
 
 from ov.agent.integrations.copilot import StreamResult
 from ov.agent.tools import tool_named
+from ov.core.ids import new_id
 
 REPLY = "Rule 100026030 is fixed on dev-lumen."
 
@@ -32,5 +33,8 @@ def test_a_thread_reads_another_thread_by_id_or_link(logged_in, monkeypatch):
     assert by_link == by_id
     with pytest.raises(Exception, match="That is this thread"):
         read({"thread": reader.id}, reader)
-    with pytest.raises(Exception, match="No thread zzz"):
-        read({"thread": "zzz"}, reader)
+    missing = new_id()
+    with pytest.raises(Exception, match=f"No thread {missing}"):
+        read({"thread": missing}, reader)
+    with pytest.raises(Exception, match="Not a thread id or link: rmvz9w924azo9"):
+        read({"thread": "rmvz9w924azo9"}, reader)

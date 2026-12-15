@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, text
 
 from ov.agent.storage.db.engine import _begin
 from ov.agent.storage.db.threads import summary_rows, thread_query
-from ov.agent.storage.models import Event, EventType, Thread
+from ov.agent.storage.models import TEXT_EVENTS, Event, EventType, Thread
 
-SEARCHED_EVENTS = (EventType.USER_MESSAGE, EventType.AGENT_MESSAGE)
 SEARCH_TEXT = {EventType.USER_MESSAGE: "$.message.text", EventType.AGENT_MESSAGE: "$.text"}
 SEARCH_LIMIT = 20
 SNIPPET_CHARS = 160
@@ -31,24 +30,24 @@ def _snippet(text: str, query: str) -> str:
 
 def search_threads(query: str, limit: int = SEARCH_LIMIT) -> list[dict[str, Any]]:
     pattern = _like(query)
-    text = case(
+    found = case(
         *((Event.type == kind, func.json_extract(Event.data, path)) for kind, path in SEARCH_TEXT.items())
     ).label("text")
     hits = (
-        select(Event.thread_id, text, Event.position)
+        select(Event.thread_id, found, Event.position)
         .join(Thread, Thread.id == Event.thread_id)
         .where(
-            Event.type.in_(SEARCHED_EVENTS),
+            text(f"event.{TEXT_EVENTS}"),
             Event.position >= Thread.inherited_until,
-            text.like(pattern, escape=LIKE_ESCAPE),
+            found.like(pattern, escape=LIKE_ESCAPE),
         )
         .order_by(Event.thread_id, Event.position.desc())
     )
 
     with _begin() as conn:
         matched: dict[str, str] = {}
-        for thread_id, found, _ in conn.execute(hits).all():
-            matched.setdefault(thread_id, str(found))
+        for thread_id, hit, _ in conn.execute(hits).all():
+            matched.setdefault(thread_id, str(hit))
         titled = conn.scalars(select(Thread.id).where(Thread.title.like(pattern, escape=LIKE_ESCAPE))).all()
 
     ids = set(matched) | set(titled)

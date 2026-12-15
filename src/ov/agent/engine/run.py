@@ -18,7 +18,7 @@ from ov.agent.engine.prompt import system_prompt
 from ov.agent.engine.run_access import AccessMixin
 from ov.agent.engine.run_branch import INHERITED_RETRY, BranchMixin, BranchPoint
 from ov.agent.engine.run_browser import BrowserMixin
-from ov.agent.engine.run_common import RunError, uid
+from ov.agent.engine.run_common import RunError
 from ov.agent.engine.run_compaction import CompactionMixin
 from ov.agent.engine.run_events import EventsMixin
 from ov.agent.engine.run_onevizion import OneVizionMixin
@@ -30,13 +30,13 @@ from ov.agent.engine.tasks import Task
 from ov.agent.providers.base import AgentProvider, Initiator
 from ov.agent.storage import db
 from ov.agent.tools.base import ThreadDesk
+from ov.core.ids import new_id
 
 RESTART_NOTE = (
     "OV Agent restarted while you were working, so your turn stopped part way. Tool calls that were running were "
     "cut off and their results are unknown: check the current state before you redo anything that changes "
     "something, then carry on with the user's request."
 )
-START_TURN = "u_start"
 SHUTDOWN_SECONDS = 10
 SHUTDOWN_POLL_SECONDS = 0.05
 STREAM_END = object()
@@ -234,7 +234,8 @@ class Run(
         try:
             self._set_status("running")
             text, uploaded = self._take_uploads((data.get("prompt") or "").strip(), data.get("attachments") or [])
-            self.emit({"type": "user_message", "message": self._message(START_TURN, text, uploaded)})
+            turn = new_id()
+            self.emit({"type": "user_message", "message": self._message(turn, text, uploaded)})
             self.vision = self.agent.supports_vision(self.model)
 
             ref = None if uploaded else cases.case_ref(text)
@@ -242,7 +243,7 @@ class Run(
                 self._name_later(text)
             content = self._preload_case(ref) if ref else self._user_content(text, uploaded)
             self.messages = [{"role": "system", "content": system_prompt(self.access, self.instance)}]
-            self._push_turn(START_TURN, content)
+            self._push_turn(turn, content)
             self._loop(Initiator.USER)
         except Exception as exc:
             self._fail(exc)
@@ -364,7 +365,7 @@ class Run(
         self._fork = fork
 
     def new_message_id(self) -> str:
-        return uid("a")
+        return new_id()
 
     def mark_cut_off(self, call_ids: set[str]) -> None:
         self._cut_off.update(call_ids)

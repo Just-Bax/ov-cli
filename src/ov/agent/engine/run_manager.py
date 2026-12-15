@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import random
 import shutil
-import string
 import threading
 from typing import Any
 
@@ -19,11 +17,10 @@ from ov.agent.storage import db
 from ov.agent.storage.db import Lineage
 from ov.agent.storage.models import Access, Origin
 from ov.agent.tools.data_change import RECORD_SUFFIX
+from ov.core.ids import new_id
 
 NOT_YOUR_TURN = "Pick one of your own messages to retry as a branch."
 PROMPT_TITLE_CHARS = 60
-RUN_ID_SUFFIX_CHARS = 4
-BASE36_DIGITS = string.digits + string.ascii_lowercase
 IDLE_EVICT_MS = 5 * 60_000
 MAX_CACHED_RUNS = 6
 EVICT_GRACE_MS = 60_000
@@ -61,7 +58,7 @@ class RunManager:
         if point.last_turn is None and before is None:
             raise RunError(NOTHING_FINISHED)
 
-        child_id = _new_id()
+        child_id = new_id()
         db.create_thread(
             child_id,
             source.state["summary"]["title"],
@@ -113,7 +110,7 @@ class RunManager:
         lineage: Lineage | None = None,
     ) -> Run:
         providers.get(provider)
-        run_id = _new_id()
+        run_id = new_id()
         summary = db.create_thread(run_id, title, provider, model, instance=instance, access=access, lineage=lineage)
 
         run = Run(run_id, empty_state(summary, access), -1, self)
@@ -199,23 +196,10 @@ class RunManager:
                 del self._runs[run.id]
 
 
-def _new_id() -> str:
-    suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=RUN_ID_SUFFIX_CHARS))
-    return f"r{_base36(db.now_ms())}{suffix}"
-
-
 def _copy_folder(source_id: str, child_id: str) -> None:
     source = run_dir(source_id)
     ignored = shutil.ignore_patterns(f"*{RECORD_SUFFIX}")
     shutil.copytree(source, run_dir(child_id), ignore=ignored, dirs_exist_ok=True)
-
-
-def _base36(value: int) -> str:
-    out = ""
-    while value:
-        value, rest = divmod(value, len(BASE36_DIGITS))
-        out = BASE36_DIGITS[rest] + out
-    return out or "0"
 
 
 runs = RunManager()

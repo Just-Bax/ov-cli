@@ -7,6 +7,7 @@ from email.parser import BytesParser
 from pathlib import Path
 from typing import Any
 
+from ov.core.ids import UUID_ONLY
 from ov.core.paths import agent_dir
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
@@ -29,12 +30,11 @@ MAX_NAME_CHARS = 120
 ATTACHMENTS = "attachments"
 
 _UNSAFE_NAME = re.compile(r"[^\w.\- ]+")
-_RUN_ID = re.compile(r"^[a-z0-9]+$")
 _RESERVED = re.compile(r"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", re.IGNORECASE)
 
 
 def run_dir(run_id: str) -> Path:
-    if not _RUN_ID.match(run_id):
+    if not UUID_ONLY.match(run_id):
         raise ValueError(f"Bad run id: {run_id}")
     return agent_dir("runs", run_id)
 
