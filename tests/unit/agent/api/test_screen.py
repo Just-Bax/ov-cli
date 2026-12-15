@@ -21,6 +21,7 @@ def test_bad_sign_in_input_is_refused():
 LOGIN = {"id": "t1", "type": "page", "url": "https://acme.onevizion.test/Login.do", "webSocketDebuggerUrl": "ws://t1"}
 HOME = {"id": "t2", "type": "page", "url": "https://acme.onevizion.test/Home.do", "webSocketDebuggerUrl": "ws://t2"}
 SNAPSHOT_REPLIES = {
+    "Page.startScreencast": {},
     "Page.captureScreenshot": {"data": "c25hcA=="},
     "Page.getLayoutMetrics": {"cssVisualViewport": {"clientWidth": 800, "clientHeight": 600}},
     "Runtime.evaluate": {"result": {"type": "number", "value": 0}},
@@ -28,12 +29,22 @@ SNAPSHOT_REPLIES = {
 
 
 class _Browser:
-    def __init__(self, screen, loops: int = 3, busy: bool = False, broken: int = 0, refused: bool = False) -> None:
+    def __init__(
+        self,
+        screen,
+        *,
+        loops: int = 3,
+        busy: bool = False,
+        broken: int = 0,
+        refused: bool = False,
+        no_cast: bool = False,
+    ) -> None:
         self.screen = screen
         self.loops = loops
         self.busy = busy
         self.broken = broken
         self.refused = refused
+        self.no_cast = no_cast
         self.sessions: list[_Session] = []
 
     def session(self, target):
@@ -64,10 +75,16 @@ class _Session:
 
     def request(self, method, params=None):
         self.sent.append(method)
-        if not self.browser.busy:
-            refused = self.browser.refused and method == "Page.captureScreenshot"
+        refused = (self.browser.refused and method == "Page.captureScreenshot") or (
+            self.browser.no_cast and method == "Page.startScreencast"
+        )
+        if refused or not self.browser.busy:
             self.replies[len(self.sent)] = None if refused else SNAPSHOT_REPLIES[method]
         return len(self.sent)
+
+    def drop(self, message_id):
+        self.replies.pop(message_id, None)
+        self.dropped = [*getattr(self, "dropped", []), message_id]
 
     def replied(self, message_id):
         return message_id in self.replies
@@ -127,6 +144,34 @@ def test_a_refused_first_picture_keeps_the_page_attached(monkeypatch):
     shown, fake = _mirrored(monkeypatch, refused=True)
 
     assert len(fake.sessions) == 1 and shown.frame is None
+
+
+def test_a_page_that_refuses_its_picture_ends_the_screen_with_the_reason(monkeypatch):
+    from ov.agent.api import screen as module
+    from ov.browser.cdp import CdpError
+
+    with pytest.raises(CdpError, match="refused to send its picture"):
+        _mirrored(monkeypatch, no_cast=True, loops=module.ATTACH_ATTEMPTS * 2)
+
+
+def test_a_page_that_keeps_refusing_to_attach_ends_the_screen(monkeypatch):
+    from ov.agent.api import screen as module
+    from ov.browser.cdp import CdpError
+
+    with pytest.raises(CdpError, match="Could not attach"):
+        _mirrored(monkeypatch, broken=module.ATTACH_ATTEMPTS)
+
+
+def test_stopping_the_picture_forgets_the_requests_still_waiting():
+    from ov.agent.api.screen import _View
+
+    view = _View(lambda frame=None: None)
+    view.session = _Session(LOGIN, _Browser(None, busy=True))
+
+    view.cast(True)
+    view.cast(False)
+
+    assert len(view.session.dropped) == 3
 
 
 def test_a_tab_list_that_fails_once_does_not_close_the_screen(monkeypatch):
@@ -253,7 +298,7 @@ def _judged(monkeypatch, checks):
 
 
 def test_a_login_form_that_stays_asks_for_the_user(monkeypatch):
-    form = {"complete": True, "typing": True}
+    form = {"ready": True, "typing": True}
 
     assert _judged(monkeypatch, [(0.0, LOGIN_URL, form), (0.5, LOGIN_URL, form), (1.0, LOGIN_URL, form)]) == [
         False,
@@ -263,7 +308,7 @@ def test_a_login_form_that_stays_asks_for_the_user(monkeypatch):
 
 
 def test_a_form_that_flashes_past_during_single_sign_on_does_not_ask(monkeypatch):
-    form, redirecting = {"complete": True, "typing": True}, {"complete": False, "typing": False}
+    form, redirecting = {"ready": True, "typing": True}, {"ready": False, "typing": False}
 
     assert _judged(monkeypatch, [(0.0, LOGIN_URL, form), (0.5, LOGIN_URL, redirecting), (1.0, HOME_URL, form)]) == [
         False,
@@ -273,7 +318,7 @@ def test_a_form_that_flashes_past_during_single_sign_on_does_not_ask(monkeypatch
 
 
 def test_a_page_that_sits_still_asks_for_the_user(monkeypatch):
-    picker = {"complete": True, "typing": False}
+    picker = {"ready": True, "typing": False}
 
     answers = _judged(monkeypatch, [(0.0, LOGIN_URL, picker), (2.0, LOGIN_URL, picker), (2.6, LOGIN_URL, picker)])
 
@@ -281,6 +326,74 @@ def test_a_page_that_sits_still_asks_for_the_user(monkeypatch):
 
 
 def test_a_signed_in_page_never_asks(monkeypatch):
-    form = {"complete": True, "typing": True}
+    form = {"ready": True, "typing": True}
 
     assert not any(_judged(monkeypatch, [(t, HOME_URL, form) for t in (0.0, 1.0, 5.0)]))
+
+
+class _Wire:
+    def __init__(self) -> None:
+        self.sent = b""
+
+    def write(self, data: bytes) -> None:
+        self.sent += data
+
+    def flush(self) -> None:
+        pass
+
+
+class _Handler:
+    def __init__(self) -> None:
+        self.wfile = _Wire()
+
+    def send_response(self, code) -> None:
+        pass
+
+    def send_header(self, name, value) -> None:
+        pass
+
+    def end_headers(self) -> None:
+        pass
+
+
+def test_the_sign_in_card_hears_once_that_the_page_needs_the_user():
+    from ov.agent.api import screen as module
+    from ov.agent.api.streams import stream_asks
+
+    shown = module.Screen(800, 600, False)
+    shown.asking = True
+    h = _Handler()
+
+    stream_asks(h, shown)
+
+    assert h.wfile.sent.decode().count("event: ask") == 1 and 'data: {"data"' not in h.wfile.sent.decode()
+
+
+def test_the_sign_in_card_hears_why_the_sign_in_browser_closed():
+    from ov.agent.api import screen as module
+    from ov.agent.api.streams import stream_asks
+
+    shown = module.Screen(800, 600, False)
+    shown.closed, shown.failure = True, "The browser did not start."
+    h = _Handler()
+
+    stream_asks(h, shown)
+
+    assert "event: end" in h.wfile.sent.decode() and "did not start" in h.wfile.sent.decode()
+
+
+def test_a_screen_that_fails_after_showing_a_picture_says_why(monkeypatch):
+    from ov.agent.api import screen as module
+    from ov.browser.cdp import CdpError
+
+    shown = module.Screen(800, 600, False)
+    shown.frame = {"data": "c25hcA==", "url": LOGIN["url"], "width": 800, "height": 600}
+    monkeypatch.setattr(shown, "_started", lambda: True)
+
+    def broken():
+        raise CdpError("The page refused to send its picture.")
+
+    monkeypatch.setattr(shown, "_mirror", broken)
+    shown._run()
+
+    assert shown.closed and shown.failure == "The page refused to send its picture."

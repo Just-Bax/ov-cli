@@ -39,6 +39,12 @@ OPEN_SCOPES: dict[str, Callable[[dict[str, Any]], bool]] = {
 }
 SCOPES = (*OPEN_SCOPES, "settled")
 ONLY_WHEN_ASKED = "Only when the user asks for it."
+MORE_ACCESS = "It has {access} access while this one has {ceiling}."
+IN_BROWSER = "The user is working with it in its browser, and a message would let it change things another way."
+NO_MORE_ACCESS = (
+    "A new thread gets at most {access} access: this thread's own, or read while the user works with you in the "
+    "browser. Ask the user to raise it themselves."
+)
 
 THREAD_PARAM = string_param("Thread id, a UUID like 0193f6c2-8a1e-7c3b-9d2f-4e5a6b7c8d9e, or its link")
 OWN_THREAD_PARAM = string_param("Thread id or link; leave out for this thread")
@@ -137,12 +143,15 @@ def _search_threads(args: dict[str, Any], ctx: ToolContext) -> str:
     return clip("\n".join(lines), ctx, "threads")
 
 
+def _ceiling(ctx: ToolContext) -> Access:
+    return Access.READ if ctx.browser.ui_only else ctx.access
+
+
 def _access(args: dict[str, Any], ctx: ToolContext) -> Access:
-    wanted = Access(args["access"]) if args.get("access") else ctx.access
-    if ACCESS_RANK[wanted] > ACCESS_RANK[ctx.access]:
-        raise ToolError(
-            f"A new thread gets at most this thread's access ({ctx.access}). Ask the user to raise it themselves."
-        )
+    ceiling = _ceiling(ctx)
+    wanted = Access(args["access"]) if args.get("access") else ceiling
+    if ACCESS_RANK[wanted] > ACCESS_RANK[ceiling]:
+        raise ToolError(NO_MORE_ACCESS.format(access=ceiling))
     return wanted
 
 
@@ -166,6 +175,7 @@ def _create_thread(args: dict[str, Any], ctx: ToolContext) -> str:
         run.rename(title)
 
     summary = run.state["summary"]
+
     return (
         f"Started thread {summary['id']} ({data['access']} access); it is working on the prompt now. "
         f"Link it as {_mention(summary)}. Follow it with thread_wait or thread_read."
@@ -173,13 +183,19 @@ def _create_thread(args: dict[str, Any], ctx: ToolContext) -> str:
 
 
 def _check_access(run: Any, ctx: ToolContext) -> None:
-    if ACCESS_RANK[run.access] <= ACCESS_RANK[ctx.access]:
+    ceiling = _ceiling(ctx)
+    reasons = []
+    if ACCESS_RANK[run.access] > ACCESS_RANK[ceiling]:
+        reasons.append(MORE_ACCESS.format(access=run.access, ceiling=ceiling))
+    if run.browser.ui_only:
+        reasons.append(IN_BROWSER)
+    if not reasons:
         return
 
-    question = f"Send a message to thread {run.id}, which has {run.access} access while this one has {ctx.access}?"
+    question = f"Send a message to thread {run.id}? {' '.join(reasons)}"
     approval = ctx.ask_approval(question, run.state["summary"]["title"])
     if not approval.approved:
-        raise ToolError(f"The user did not let this thread instruct a thread with more access. {approval.note}".strip())
+        raise ToolError(f"The user did not let this thread instruct that thread. {approval.note}".strip())
 
 
 def _send(args: dict[str, Any], ctx: ToolContext) -> str:
@@ -191,7 +207,7 @@ def _send(args: dict[str, Any], ctx: ToolContext) -> str:
     _check_access(run, ctx)
     run.follow_up(new_id(), _from_here(text, ctx), [], args.get("steer") is True)
     db.set_settled(run.id, False)
-    db.set_snoozed(run.id, None)
+    run.wake()
     status_feed.publish({"kind": "list"})
 
     summary = run.state["summary"]
@@ -201,6 +217,7 @@ def _send(args: dict[str, Any], ctx: ToolContext) -> str:
 def _snooze_until(value: str) -> int | None:
     if value.lower() == SNOOZE_OFF:
         return None
+
     try:
         moment = datetime.fromisoformat(value)
     except ValueError:
@@ -237,11 +254,12 @@ def _pin(run: Any, value: Any) -> str:
 def _snooze(run: Any, value: Any) -> str:
     until = _snooze_until(str(value).strip())
     if until is None:
-        db.set_snoozed(run.id, None)
+        run.wake()
         return "woken up"
 
     _not_waiting(run, "snoozed")
-    db.set_snoozed(run.id, until)
+    if run.snooze(until):
+        return f"snoozed until {_when(until)} once its turn ends"
     return f"snoozed until {_when(until)}"
 
 
@@ -288,9 +306,15 @@ def _busy(run: Any) -> bool:
     return status in BUSY or (status != ThreadStatus.WAITING and run.working())
 
 
+def _wait_seconds(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_WAIT_SECONDS:
+        raise ToolError(f"seconds is a whole number from 1 to {MAX_WAIT_SECONDS}.")
+    return value
+
+
 def _wait(args: dict[str, Any], ctx: ToolContext) -> str:
     run = _other(args, ctx, "wait for")
-    seconds = min(max(int(args.get("seconds") or MAX_WAIT_SECONDS), 1), MAX_WAIT_SECONDS)
+    seconds = _wait_seconds(args.get("seconds", MAX_WAIT_SECONDS))
     deadline = time.monotonic() + seconds
     while _busy(run) and time.monotonic() < deadline:
         ctx.cancel.wait(min(WAIT_POLL_SECONDS, max(deadline - time.monotonic(), 0)))

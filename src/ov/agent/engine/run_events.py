@@ -14,9 +14,13 @@ from ov.agent.storage import db
 
 WAKE_STATUSES = ("running", "waiting", "error", "done")
 REOPEN_STATUSES = ("running", "waiting")
+ENDED_STATUSES = ("done", "error", "cancelled")
+TURN_STATUSES = ("queued", "running")
 
 
 class EventsMixin:
+    _snooze_after: int | None = None
+
     def snapshot(self, turns: int) -> str:
         with self._lock:
             return json.dumps({**snapshot(self.state, turns), "seq": self.seq})
@@ -126,8 +130,26 @@ class EventsMixin:
             for channel in self._listeners:
                 channel.put(stored)
 
+    def snooze(self, until: int) -> bool:
+        with self._lock:
+            if self.state["summary"]["status"] in TURN_STATUSES:
+                self._snooze_after = until
+                return True
+
+            db.set_snoozed(self.id, until)
+            return False
+
+    def wake(self) -> None:
+        with self._lock:
+            self._snooze_after = None
+            db.set_snoozed(self.id, None)
+
     def _raise_hand(self, status: str) -> None:
-        if status in WAKE_STATUSES:
+        pending = self._snooze_after if status in ENDED_STATUSES else None
+        if pending is not None:
+            self._snooze_after = None
+            db.set_snoozed(self.id, pending if pending > db.now_ms() else None)
+        elif status in WAKE_STATUSES:
             db.set_snoozed(self.id, None)
         if status in REOPEN_STATUSES:
             db.set_settled(self.id, False)

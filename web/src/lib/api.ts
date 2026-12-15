@@ -125,6 +125,8 @@ export const api = {
     post<{ open: boolean }>(`/signin/input?${signInQuery(url, tenant)}`, { events }),
   signInScreenUrl: (url: string, tenant?: string) =>
     `${API_ROOT}/signin/screen?${signInQuery(url, tenant)}`,
+  signInAsksUrl: (url: string, tenant?: string) =>
+    `${API_ROOT}/signin/asks?${signInQuery(url, tenant)}`,
   datadog: () => request<DatadogStatus>('/datadog'),
   datadogConnect: (site: string, apiKey: string, appKey: string) =>
     post<DatadogStatus>('/datadog/connect', { site, apiKey, appKey }),
@@ -232,7 +234,8 @@ export const api = {
   browserInput: (id: string, events: unknown[]) =>
     post<{ open: boolean }>(`/threads/${id}/browser/input`, { events }),
   closeBrowser: (id: string) => post(`/threads/${id}/browser/close`),
-  stopBrowserWait: (id: string) => post(`/threads/${id}/browser/wait/stop`),
+  stopBrowserWait: (id: string, waitId: number) =>
+    post(`/threads/${id}/browser/wait/stop`, { id: waitId }),
   answerBrowserDialog: (id: string, accept: boolean, text: string) =>
     post(`/threads/${id}/browser/dialog`, { accept, text }),
   browserTab: (id: string, index: number, close: boolean) =>

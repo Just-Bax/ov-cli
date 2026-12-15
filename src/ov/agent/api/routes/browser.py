@@ -56,8 +56,12 @@ def browser_tab(h: Handler, run_id: str) -> dict[str, bool]:
 
 
 @route("POST", f"/api/threads/({UUID_PATTERN})/browser/wait/stop")
-def browser_stop_waiting(_: Handler, run_id: str) -> dict[str, bool]:
-    require_run(run_id).browser.stop_waiting()
+def browser_stop_waiting(h: Handler, run_id: str) -> dict[str, bool]:
+    wait_id = h.json().get("id")
+    if isinstance(wait_id, bool) or not isinstance(wait_id, int):
+        raise HttpError(400, "Give the id of the wait to stop.")
+
+    require_run(run_id).browser.stop_waiting(wait_id)
     return {"ok": True}
 
 

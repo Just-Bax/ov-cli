@@ -134,7 +134,7 @@ ASK_SCRIPT = """
   const typing = [...document.querySelectorAll(FIELDS)].some(
     (el) => !el.disabled && !el.readOnly && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden',
   );
-  return { complete: document.readyState === 'complete', typing };
+  return { ready: document.readyState !== 'loading', typing };
 }
 """
 

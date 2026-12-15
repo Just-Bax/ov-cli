@@ -414,3 +414,44 @@ def test_single_sign_on_that_finishes_by_itself_never_asks(sites, watched):
     assert _until(lambda: screen.frame is not None and screen.frame["url"].endswith("/Home.do"))
     time.sleep(SSO_SETTLE_SECONDS)
     assert not screen.asking
+
+
+SAVE_SECONDS = 12
+SAVING_PAGE = (
+    b"<html><body>Rule<div class='loading_strobe' style='width:30px;height:30px'></div>"
+    b"<script>fetch('/save').then(() => document.querySelector('.loading_strobe').remove())</script></body></html>"
+)
+
+
+def test_a_save_that_takes_longer_than_a_poll_is_still_waited_for(sites, pilot):
+    from ov.browser.pages import LONG_REQUEST_SECONDS
+
+    instance, _ = sites
+    instance.pages["/rule"] = SAVING_PAGE
+    instance.pages["/save"] = b"ok"
+    instance.delays["/save"] = SAVE_SECONDS
+
+    pilot.goto(f"{instance.url}/rule")
+    started = time.monotonic()
+    ready = pilot.settle(SAVE_SECONDS * 2, threading.Event())
+
+    assert ready and time.monotonic() - started > LONG_REQUEST_SECONDS + 1
+
+
+STUCK_FRAME_PAGE = b"<html><body>Form<iframe src='/ad'></iframe></body></html>"
+STUCK_FRAME_SECONDS = 60
+
+
+def test_an_inner_frame_that_never_loads_does_not_hold_the_page_forever(sites, pilot):
+    from ov.browser.pages import LONG_REQUEST_SECONDS
+
+    instance, _ = sites
+    instance.pages["/form"] = STUCK_FRAME_PAGE
+    instance.pages["/ad"] = b"ad"
+    instance.delays["/ad"] = STUCK_FRAME_SECONDS
+
+    pilot.goto(f"{instance.url}/form")
+    started = time.monotonic()
+    ready = pilot.settle(LONG_REQUEST_SECONDS * 2, threading.Event())
+
+    assert ready and time.monotonic() - started < LONG_REQUEST_SECONDS + 3

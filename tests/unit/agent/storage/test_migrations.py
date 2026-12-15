@@ -97,13 +97,14 @@ def test_thread_ids_become_uuid7_and_their_references_folders_and_claude_session
     mention = r"See [Source](thread:r1), C:\\\\runs\\\\r1\\\\notes.txt and #/thread/r2, not r10"
     event = f'{{"messageId": "a2", "text": "{mention}"}}'
     reference = f"INSERT INTO event VALUES ('r1', 6, 'message', '{event}', 2)"
-    _database(ov_home / "old", monkeypatch, (*OLDEST_SCHEMA, reference))
+    called = "INSERT INTO message VALUES ('r1', 2, 'assistant', NULL, '[{\"thread\": \"r1\"}]', NULL, NULL, 2)"
+    _database(ov_home / "old", monkeypatch, (*OLDEST_SCHEMA, reference, called))
     runs = ov_home / "old" / "agent" / "runs"
     (runs / "r1").mkdir(parents=True)
     (runs / "r1" / "notes.txt").write_text("kept", encoding="utf-8")
     claude_projects = ov_home / "claude" / "projects"
     (claude_projects / _project_key(runs / "r1")).mkdir(parents=True)
-    (claude_projects / _project_key(runs / "r1") / "s1.jsonl").write_text("{}", encoding="utf-8")
+    (claude_projects / _project_key(runs / "r1") / "s1.jsonl").write_text('{"cwd": "runs/r1"}', encoding="utf-8")
 
     ids = _ids_by_title()
     source, continued = ids["Source"], ids["Source (continued)"]
@@ -113,7 +114,9 @@ def test_thread_ids_become_uuid7_and_their_references_folders_and_claude_session
         f"See [Source](thread:{source}), C:\\\\runs\\\\{source}\\\\notes.txt and #/thread/{continued}, not r10"
     )
     assert (runs / source / "notes.txt").read_text(encoding="utf-8") == "kept" and not (runs / "r1").exists()
-    assert (claude_projects / _project_key(runs / source) / "s1.jsonl").exists()
+    transcript = (claude_projects / _project_key(runs / source) / "s1.jsonl").read_text(encoding="utf-8")
+    assert transcript == f'{{"cwd": "runs/{source}"}}'
+    assert db.load_messages(source)[0][2]["tool_calls"] == [{"thread": source}]
     with db._begin() as conn:
         indexes = set(conn.exec_driver_sql("SELECT name FROM sqlite_master WHERE type = 'index'").scalars().all())
     assert "event_by_text" in indexes

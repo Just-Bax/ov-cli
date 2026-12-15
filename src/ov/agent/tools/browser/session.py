@@ -93,7 +93,7 @@ def _run(args: dict[str, Any], ctx: ToolContext) -> str:
 
 
 def _close(_: dict[str, Any], ctx: ToolContext) -> str:
-    ctx.browser.close_by_agent()
+    ctx.browser.close()
     return "Closed the browser. Changes still go through the UI until the user writes again."
 
 

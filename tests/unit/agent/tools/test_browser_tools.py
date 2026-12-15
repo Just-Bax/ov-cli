@@ -153,7 +153,7 @@ class FakeSlot:
     def end_wait(self):
         self.waits.append(None)
 
-    def stop_waiting(self):
+    def stop_waiting(self, wait_id):
         self._stop.set()
 
 
@@ -363,6 +363,7 @@ def _opened_slot() -> BrowserSlot:
 
     slot = BrowserSlot("r1", lambda _: None)
     slot._open = _Open("acme", _LivePilot(), _StoppedScreen())
+    slot._held = True
     return slot
 
 
@@ -382,14 +383,39 @@ def test_the_agent_closing_the_browser_does_not_unlock_changes_another_way(logge
     assert not ctx.browser.ui_only
 
 
-def test_the_user_closing_the_browser_unlocks_changes():
-    slot = _opened_slot()
-    slot.close_by_agent()
-    slot._open = _opened_slot()._open
+def _finished_run(monkeypatch):
+    from helpers.agent import wait_done
 
-    slot.close()
+    from ov.agent.engine.run_manager import runs
+    from ov.agent.integrations.copilot import StreamResult
 
-    assert not slot.ui_only
+    monkeypatch.setattr(
+        "ov.agent.integrations.copilot.stream_chat", lambda *a, cancel, on_text, **_: StreamResult(text="ok")
+    )
+    monkeypatch.setattr("ov.agent.integrations.copilot.supports_vision", lambda _: True)
+    run = runs.create({"access": "ask", "prompt": "hi", "instance": "acme"}, "copilot", "test-model")
+    wait_done(run)
+    run.browser._held = True
+    return run
+
+
+def test_the_user_closing_the_browser_unlocks_changes(logged_in, monkeypatch):
+    run = _finished_run(monkeypatch)
+
+    run.close_browser()
+
+    assert not run.browser.ui_only
+
+
+def test_a_message_sent_while_the_agent_works_unlocks_changes(logged_in, monkeypatch):
+    from helpers.agent import new_message_id
+
+    run = _finished_run(monkeypatch)
+    run._steers = [(run._message(new_message_id(), "do it through the API", []), [])]
+
+    run._take_steers()
+
+    assert not run.browser.ui_only
 
 
 def test_a_new_user_message_unlocks_changes(logged_in, monkeypatch):
@@ -681,7 +707,9 @@ def test_a_slow_page_is_waited_for_and_the_wait_is_shown(tmp_path, waits_show_at
     assert ctx.asked == []
 
 
-@pytest.mark.parametrize(("answer", "said"), [("Keep waiting", None), ("Stop waiting", "chose not to wait")])
+@pytest.mark.parametrize(
+    ("answer", "said"), [("Keep waiting", None), ("Stop waiting", "went on with the page as it is")]
+)
 def test_after_the_limit_the_user_decides_whether_to_keep_waiting(tmp_path, monkeypatch, answer, said):
     from ov.agent.tools.browser import page
 
@@ -692,13 +720,12 @@ def test_after_the_limit_the_user_decides_whether_to_keep_waiting(tmp_path, monk
     out = tool_named("browser_snapshot").handler({}, ctx)
 
     assert ctx.asked and "is still loading" in ctx.asked[0]
-    assert (said in out) if said else ('button "Save"' in out and "chose not to wait" not in out)
+    assert (said in out) if said else ('button "Save"' in out and "went on with the page" not in out)
 
 
-def test_stopping_the_wait_ends_the_remaining_steps(tmp_path):
+def test_stopping_the_wait_goes_on_with_the_remaining_steps(tmp_path):
     ctx = BrowserContext(tmp_path)
     ctx.pilot.slow = 50
-    ctx.browser.stop_waiting = lambda: None
     original = ctx.pilot.settle
 
     def settle(seconds, stop):
@@ -711,8 +738,8 @@ def test_stopping_the_wait_ends_the_remaining_steps(tmp_path):
         ctx,
     )
 
-    assert ctx.pilot.done == ["type at 110,20 WO-1"]
-    assert "stopped the wait" in out
+    assert ctx.pilot.done == ["type at 110,20 WO-1", "press Tab"]
+    assert "went on with the page as it is" in out and "did not run" not in out
 
 
 def test_an_approval_waits_until_the_page_has_settled(tmp_path):
@@ -725,3 +752,80 @@ def test_an_approval_waits_until_the_page_has_settled(tmp_path):
     tool_named("browser_click").handler({"ref": "e2", "say": "Saving"}, ctx)
 
     assert order[:2] == ["settled", "asked"]
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+def test_keep_waiting_gives_the_page_another_full_limit_from_the_answer(tmp_path, monkeypatch):
+    from ov.agent.tools.browser import page
+
+    clock = _Clock()
+    monkeypatch.setattr(page, "time", clock)
+    monkeypatch.setattr(page, "WAIT_LIMIT_SECONDS", 2)
+    ctx = BrowserContext(tmp_path)
+    ctx.pilot.slow = 3
+    original = ctx.pilot.settle
+    asked: list[float] = []
+
+    def settle(seconds, stop):
+        clock.now += 1
+        return original(seconds, stop)
+
+    def slow_answer(items):
+        asked.append(clock.now)
+        clock.now += 300
+        return ["Keep waiting"]
+
+    ctx.pilot.settle = settle
+    ctx.ask_user = slow_answer
+
+    tool_named("browser_snapshot").handler({}, ctx)
+
+    assert asked == [2]
+
+
+def test_an_answer_of_the_users_own_before_an_approval_stops_the_step(tmp_path, monkeypatch):
+    from ov.agent.tools.browser import page
+
+    monkeypatch.setattr(page, "WAIT_LIMIT_SECONDS", 0)
+    ctx = BrowserContext(tmp_path, write=True, approve="No, do not save it", effect=Effect.WRITE)
+    ctx.pilot.slow = 2
+
+    with pytest.raises(ToolError, match='the user said: "No, do not save it"'):
+        tool_named("browser_click").handler({"ref": "e2", "say": "Saving"}, ctx)
+    assert ctx.pilot.done == []
+
+
+def test_an_action_that_ran_is_reported_even_when_the_page_cannot_be_checked(tmp_path):
+    from ov.browser.model import BrowserError
+
+    ctx = BrowserContext(tmp_path)
+
+    def broken(seconds, stop):
+        if ctx.pilot.done:
+            raise BrowserError("The browser did not respond in time.")
+        return True
+
+    ctx.pilot.settle = broken
+    out = tool_named("browser_click").handler({"ref": "e1", "say": "Searching"}, ctx)
+
+    assert out.startswith(f"Did left-click on {SEARCH.label}.")
+    assert "Could not tell whether the page finished loading" in out
+
+
+def test_a_stop_meant_for_an_earlier_wait_does_not_end_the_next_one():
+    slot = BrowserSlot("r1", lambda _: None)
+    slot.wait_stop()
+    stale = slot._wait_id
+    current = slot.wait_stop()
+
+    slot.stop_waiting(stale)
+    assert not current.is_set()
+    slot.stop_waiting(slot._wait_id)
+    assert current.is_set()

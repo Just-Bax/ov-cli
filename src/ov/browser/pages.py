@@ -22,7 +22,7 @@ SETTLE_POLL_MS = 200
 QUIET_SECONDS = 0.5
 STALE_LOADER_SECONDS = 3
 LONG_REQUEST_SECONDS = 10
-COMPLETE = "complete"
+CHECK_TIMEOUT_MS = 1000
 LOADING = "loading"
 SCREENSHOT_QUALITY = 70
 NAVIGATED = ("Execution context was destroyed", "Cannot find context", "Frame was detached")
@@ -73,8 +73,8 @@ class Pages:
         self._tabs: list[Page] = []
         self._active: Page | None = None
         self._targets: dict[Page, str] = {}
-        self._requests: dict[Request, float] = {}
-        self._network_at = time.monotonic()
+        self._requests: dict[Request, tuple[Page, float, bool]] = {}
+        self._activity: dict[Page, float] = {}
         self.changed = True
 
         context.on("page", self._track)
@@ -100,6 +100,7 @@ class Pages:
 
         self._tabs.append(page)
         self._active = page
+        self._activity[page] = time.monotonic()
         self.changed = True
         page.on("close", self._forget)
         page.on("load", self._loaded)
@@ -111,15 +112,31 @@ class Pages:
         self.changed = True
 
     def _requested(self, request: Request) -> None:
-        self._requests[request] = self._network_at = time.monotonic()
+        if request.service_worker is not None:
+            return
+
+        try:
+            frame = request.frame
+        except PlaywrightError:
+            if request.is_navigation_request():
+                return
+            raise
+
+        now = time.monotonic()
+        navigating = request.is_navigation_request() and frame.parent_frame is None
+        self._requests[request] = (frame.page, now, navigating)
+        self._activity[frame.page] = now
 
     def _answered(self, request: Request) -> None:
-        self._requests.pop(request, None)
-        self._network_at = time.monotonic()
+        found = self._requests.pop(request, None)
+        if found is not None:
+            self._activity[found[0]] = time.monotonic()
 
     def _forget(self, page: Page) -> None:
         self._tabs = [t for t in self._tabs if t is not page]
         self._targets.pop(page, None)
+        self._activity.pop(page, None)
+        self._requests = {request: entry for request, entry in self._requests.items() if entry[0] is not page}
         self.changed = True
 
         if self._active is not page:
@@ -192,27 +209,37 @@ class Pages:
 
         return True
 
-    def _quiet_for(self) -> float:
+    def _network(self, page: Page) -> tuple[float, bool]:
         now = time.monotonic()
-        if any(now - started < LONG_REQUEST_SECONDS for started in self._requests.values()):
-            return 0.0
-        return now - self._network_at
+        pending = [(started, navigating) for owner, started, navigating in self._requests.values() if owner is page]
+        if any(navigating or now - started < LONG_REQUEST_SECONDS for started, navigating in pending):
+            return 0.0, True
+        return now - self._activity[page], bool(pending)
+
+    def _state(self, frame: Frame) -> dict[str, Any] | None:
+        try:
+            handle = frame.wait_for_function(SETTLED_SCRIPT, timeout=CHECK_TIMEOUT_MS)
+            state = handle.json_value()
+            handle.dispose()
+        except PlaywrightTimeout:
+            return None
+        except PlaywrightError as exc:
+            if any(hint in str(exc) for hint in NAVIGATED):
+                return None
+            raise
+
+        return state
 
     def _settled(self) -> bool:
-        quiet = self._quiet_for()
+        page = self.page
+        quiet, pending = self._network(page)
         if quiet < QUIET_SECONDS:
             return False
 
-        page = self.page
-        main = evaluate(page.main_frame, SETTLED_SCRIPT)
-        if main["state"] != COMPLETE:
+        main = self._state(page.main_frame)
+        if main is None or main["state"] == LOADING:
             return False
 
-        children = [
-            evaluate(frame, SETTLED_SCRIPT)
-            for frame in page.frames
-            if frame.parent_frame is not None and not frame.is_detached()
-        ]
-        if any(child["state"] == LOADING for child in children):
-            return False
-        return quiet >= STALE_LOADER_SECONDS or not any(state["loaders"] for state in (main, *children))
+        children = [self._state(f) for f in page.frames if f.parent_frame is not None and not f.is_detached()]
+        loaders = main["loaders"] or any(child["loaders"] for child in children if child is not None)
+        return not loaders or (not pending and quiet >= STALE_LOADER_SECONDS)

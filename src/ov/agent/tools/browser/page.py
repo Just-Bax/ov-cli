@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import base64
 import time
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
 from ov.agent.storage import db
 from ov.agent.tools.base import Handler, ToolContext, serial
-from ov.browser.model import DialogOpen, Tab, View
+from ov.browser.model import BrowserError, DialogOpen, Tab, View
 from ov.browser.pilot import Pilot
 
 OFF_SITE = "Stayed on this page: the browser only opens this site, so it did not go to {urls}."
@@ -24,14 +25,15 @@ MS_PER_SECOND = 1000
 KEEP_WAITING = "Keep waiting"
 STOP_WAITING = "Stop waiting"
 WAITED = "Waited {seconds}s for the page to finish loading."
-USER_STOPPED = (
-    "The user stopped the wait after {seconds}s; the page may still be loading. Look before you act on it, and do "
-    "not open it again."
+WENT_ON = (
+    "After {seconds}s the user stopped waiting and went on with the page as it is; it may still be loading. Look "
+    "before you act on it, and do not open it again."
 )
-USER_ENDED = (
-    "The page was still loading after {seconds}s and the user chose not to wait{said}. Do not open it again or try "
-    "another way; tell the user what the page shows."
+USER_SAID = (
+    'The page was still loading after {seconds}s. Asked whether to keep waiting, the user said: "{answer}". Do what '
+    "they said."
 )
+NOT_SETTLED = "Could not tell whether the page finished loading: {reason}"
 STILL_LOADING = "{host} is still loading after {minutes} minutes. Keep waiting?"
 
 
@@ -42,7 +44,14 @@ def _tabs(tabs: list[Tab]) -> str:
     return f"\n\n{TABS_NOTE}\n" + "\n".join(lines)
 
 
-def _keep_waiting(ctx: ToolContext, pilot: Pilot, waited: float) -> tuple[bool, str]:
+@dataclass(frozen=True)
+class Settled:
+    go_on: bool
+    note: str
+    said: bool = False
+
+
+def _keep_waiting(ctx: ToolContext, pilot: Pilot, waited: float) -> str:
     host = urlsplit(pilot.base_url).hostname
     question = {
         "header": "Page",
@@ -53,11 +62,14 @@ def _keep_waiting(ctx: ToolContext, pilot: Pilot, waited: float) -> tuple[bool, 
         ],
         "multiple": False,
     }
-    answer = ctx.ask_user([question])[0]
-    return answer == KEEP_WAITING, answer
+    return ctx.ask_user([question])[0]
 
 
-def settle(ctx: ToolContext, pilot: Pilot) -> tuple[bool, str]:
+def _waited(started: float) -> int:
+    return round(time.monotonic() - started)
+
+
+def settle(ctx: ToolContext, pilot: Pilot) -> Settled:
     stop = ctx.browser.wait_stop()
     started = time.monotonic()
     limit = WAIT_LIMIT_SECONDS
@@ -65,26 +77,35 @@ def settle(ctx: ToolContext, pilot: Pilot) -> tuple[bool, str]:
     try:
         while not pilot.settle(SETTLE_STEP_SECONDS, stop):
             ctx.cancel.check()
-            waited = time.monotonic() - started
             if stop.is_set():
-                return False, USER_STOPPED.format(seconds=round(waited))
+                return Settled(True, WENT_ON.format(seconds=_waited(started)))
 
-            if not shown and waited >= SHOW_WAIT_SECONDS:
-                ctx.browser.show_wait(db.now_ms() - round(waited * MS_PER_SECOND))
+            if not shown and time.monotonic() - started >= SHOW_WAIT_SECONDS:
+                ctx.browser.show_wait(db.now_ms() - _waited(started) * MS_PER_SECOND)
                 shown = True
 
-            if waited >= limit:
-                keep, answer = _keep_waiting(ctx, pilot, waited)
-                if not keep:
-                    said = "" if answer == STOP_WAITING else f' and said: "{answer}"'
-                    return False, USER_ENDED.format(seconds=round(waited), said=said)
-                limit += WAIT_LIMIT_SECONDS
+            if time.monotonic() - started >= limit:
+                answer = _keep_waiting(ctx, pilot, time.monotonic() - started)
+                if answer == STOP_WAITING:
+                    return Settled(True, WENT_ON.format(seconds=_waited(started)))
+                if answer != KEEP_WAITING:
+                    return Settled(False, USER_SAID.format(seconds=_waited(started), answer=answer), said=True)
+                limit = time.monotonic() - started + WAIT_LIMIT_SECONDS
     finally:
         if shown:
             ctx.browser.end_wait()
 
-    waited = time.monotonic() - started
-    return True, WAITED.format(seconds=round(waited)) if waited >= SHOW_WAIT_SECONDS else ""
+    waited = _waited(started)
+    return Settled(True, WAITED.format(seconds=waited) if waited >= SHOW_WAIT_SECONDS else "")
+
+
+def settle_after(ctx: ToolContext, pilot: Pilot) -> Settled:
+    try:
+        return settle(ctx, pilot)
+    except DialogOpen as exc:
+        return Settled(False, dialog_note(exc))
+    except BrowserError as exc:
+        return Settled(False, NOT_SETTLED.format(reason=exc))
 
 
 def render(view: View) -> str:
@@ -114,10 +135,10 @@ def result(pilot: Pilot, done: str) -> str:
 
 
 def look(ctx: ToolContext, pilot: Pilot, screenshot: bool) -> str:
-    _, waited = settle(ctx, pilot)
+    waited = settle(ctx, pilot)
     view = pilot.snapshot()
     ctx.browser.saw(f"{view.url}\n{view.tree}")
-    page = "\n\n".join(part for part in (waited, render(view)) if part)
+    page = "\n\n".join(part for part in (waited.note, render(view)) if part)
     if not screenshot or not attach(ctx, pilot):
         return page
     return f"{page}\n\n{SCREENSHOT_NOTE.format(width=view.width, height=view.height)}"
@@ -127,8 +148,8 @@ def reported(action: Handler) -> Handler:
     def wrapped(args: dict[str, Any], ctx: ToolContext) -> str:
         done = action(args, ctx)
         pilot = ctx.browser.pilot()
-        _, waited = settle(ctx, pilot)
-        return "\n".join(part for part in (result(pilot, done), waited) if part)
+        waited = settle_after(ctx, pilot)
+        return "\n".join(part for part in (result(pilot, done), waited.note) if part)
 
     return wrapped
 

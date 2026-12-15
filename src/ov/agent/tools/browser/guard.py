@@ -48,7 +48,10 @@ def check(ctx: ToolContext, pilot: Pilot, action: str, say: str) -> None:
     if ctx.full_access():
         return
 
-    settle(ctx, pilot)
+    waited = settle(ctx, pilot)
+    if waited.said:
+        raise ToolError(waited.note)
+
     title, url = pilot.where()
     place = f"{title} | {urlsplit(url).path}"
     verdict = ctx.judge_page_action(f"<action>{action}</action>\n<page>{place}</page>")

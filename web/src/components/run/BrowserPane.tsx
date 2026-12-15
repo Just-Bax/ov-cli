@@ -130,7 +130,7 @@ function waitedFor(seconds: number): string {
   return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')}`
 }
 
-function Waiting({ runId, since }: { runId: string; since: number }) {
+function Waiting({ runId, waitId, since }: { runId: string; waitId: number; since: number }) {
   const [now, setNow] = useState(() => Date.now())
   const [stopping, setStopping] = useState(false)
 
@@ -141,7 +141,7 @@ function Waiting({ runId, since }: { runId: string; since: number }) {
 
   const stop = () => {
     setStopping(true)
-    api.stopBrowserWait(runId).catch((e: Error) => {
+    api.stopBrowserWait(runId, waitId).catch((e: Error) => {
       setStopping(false)
       reportError(e)
     })
@@ -399,7 +399,12 @@ export function BrowserPane({
           <>
             {browser.pointer ? <Pointer pointer={browser.pointer} size={size} /> : null}
             {browser.waiting ? (
-              <Waiting runId={runId} since={browser.waiting.since} />
+              <Waiting
+                key={browser.waiting.id}
+                runId={runId}
+                waitId={browser.waiting.id}
+                since={browser.waiting.since}
+              />
             ) : (
               <Caption tool={last} access={access} />
             )}

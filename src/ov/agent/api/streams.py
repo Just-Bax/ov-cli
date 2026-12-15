@@ -11,6 +11,7 @@ from ov.agent.engine.run import STREAM_END
 
 PING_SECONDS = 15
 SSE_PING = "event: ping\ndata: \n\n"
+ASKED = "event: ask\ndata: {}\n\n"
 
 
 def open_stream(h: Handler) -> None:
@@ -39,7 +40,7 @@ def pump(h: Handler, channel: queue.Queue[Any], emit: Callable[[Any], None]) -> 
 
 def stream_screen(h: Handler, screen: Screen) -> None:
     open_stream(h)
-    seen, noted, asked = -1, None, False
+    seen, noted = -1, None
     try:
         with screen.viewing():
             while not screen.closed:
@@ -48,9 +49,6 @@ def stream_screen(h: Handler, screen: Screen) -> None:
                     continue
                 seen = screen.seq
 
-                if screen.asking and not asked:
-                    asked = True
-                    write_stream(h, f"event: ask\ndata: {json.dumps({'asking': True})}\n\n")
                 if screen.note != noted:
                     noted = screen.note
                     write_stream(h, f"event: note\ndata: {json.dumps({'note': noted})}\n\n")
@@ -58,6 +56,21 @@ def stream_screen(h: Handler, screen: Screen) -> None:
                     write_stream(h, f"data: {json.dumps(screen.frame)}\n\n")
 
         write_stream(h, f"event: end\ndata: {json.dumps({'error': screen.failure})}\n\n")
+    except ConnectionError:
+        pass
+
+
+def stream_asks(h: Handler, screen: Screen) -> None:
+    open_stream(h)
+    seen = -1
+    try:
+        while not screen.closed and not screen.asking:
+            if not screen.wait(seen, PING_SECONDS):
+                write_stream(h, SSE_PING)
+                continue
+            seen = screen.seq
+
+        write_stream(h, ASKED if screen.asking else f"event: end\ndata: {json.dumps({'error': screen.failure})}\n\n")
     except ConnectionError:
         pass
 

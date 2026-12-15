@@ -96,6 +96,10 @@ class Session:
         self._write({"id": message_id, "method": method, "params": params or {}})
         return message_id
 
+    def drop(self, message_id: int) -> None:
+        self._posted.discard(message_id)
+        self._replies.pop(message_id, None)
+
     def replied(self, message_id: int) -> bool:
         return message_id in self._replies
 

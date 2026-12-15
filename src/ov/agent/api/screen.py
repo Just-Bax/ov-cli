@@ -43,6 +43,8 @@ ASK_STILL_SECONDS = 2.5
 ASK_CHECK = {"expression": f"({ASK_SCRIPT})()", "returnByValue": True}
 BUSY_NOTE = "The page is busy or showing a dialog, so it draws nothing yet. It appears here as soon as it is free."
 NOT_STARTED = "The browser did not start."
+SCREENCAST_REFUSED = "The page refused to send its picture."
+ATTACH_ATTEMPTS = 20
 
 MOUSE_EVENTS = {"mousePressed", "mouseReleased", "mouseMoved"}
 KEY_EVENTS = {"keyDown", "keyUp", "rawKeyDown", "char"}
@@ -159,7 +161,7 @@ class Screen:
             elif not self._stop.is_set():
                 self.failure = NOT_STARTED
         except CdpError as exc:
-            self.failure = None if self._stop.is_set() or self.frame is not None else str(exc)
+            self.failure = None if self._stop.is_set() else str(exc)
         finally:
             self.closed = True
             self._publish()
@@ -178,6 +180,7 @@ class Screen:
         order: list[str] = []
         listed: list[dict[str, Any]] = []
         listed_at = 0.0
+        failures = 0
         try:
             while not self._stop.is_set():
                 if view.session is None or time.monotonic() - listed_at >= LIST_SECONDS:
@@ -187,7 +190,11 @@ class Screen:
 
                 try:
                     self._show(view, self._shown(listed, order, view.target_id))
+                    failures = 0
                 except CdpError:
+                    failures += 1
+                    if failures >= ATTACH_ATTEMPTS:
+                        raise
                     view.detach()
                     listed_at = 0.0
                     self._stop.wait(ATTACH_RETRY_SECONDS)
@@ -336,7 +343,7 @@ class _Asker:
         return self._judge(url, found["result"]["value"], applies)
 
     def _judge(self, url: str, page: dict[str, Any], applies: AsksOn) -> bool:
-        if not applies(url) or not page.get("complete"):
+        if not applies(url) or not page["ready"]:
             self._typing_since, self._still = None, None
             return False
 
@@ -361,6 +368,7 @@ class _View:
         self._publish = publish
         self._cast_at: float | None = None
         self._snapshot: tuple[int, int] | None = None
+        self._started: int | None = None
         self._probe: tuple[int, float] | None = None
         self._probed_at = 0.0
         self._acks: list[int] = []
@@ -386,6 +394,7 @@ class _View:
         self.casting = False
         self._cast_at = None
         self._snapshot = None
+        self._started = None
         self._probe = None
         self._acks.clear()
         self._latest = None
@@ -419,19 +428,20 @@ class _View:
         session = self.attach_session()
         if not wanted:
             session.post("Page.stopScreencast")
+            self._forget(session)
             self.casting = False
             self._cast_at = None
-            self._snapshot = None
             self._acks.clear()
             self._latest = None
             return
 
-        session.post("Page.startScreencast", SCREENCAST)
+        self._started = session.request("Page.startScreencast", SCREENCAST)
         self.casting = True
         self._cast_at = time.monotonic()
         self._snapshot = (session.request("Page.captureScreenshot", SNAPSHOT), session.request("Page.getLayoutMetrics"))
 
     def take(self, events: list[dict[str, Any]]) -> None:
+        self._check_started()
         self._take_snapshot()
         for event in events:
             if event["method"] != "Page.screencastFrame":
@@ -441,6 +451,23 @@ class _View:
             self._acks.append(frame["sessionId"])
             meta = frame["metadata"]
             self._framed({"data": frame["data"], "width": meta["deviceWidth"], "height": meta["deviceHeight"]})
+
+    def _forget(self, session: Session) -> None:
+        if self._snapshot is not None:
+            for message_id in self._snapshot:
+                session.drop(message_id)
+        if self._started is not None:
+            session.drop(self._started)
+        self._snapshot, self._started = None, None
+
+    def _check_started(self) -> None:
+        session = self.attach_session()
+        if self._started is None or not session.replied(self._started):
+            return
+
+        started, self._started = self._started, None
+        if session.result(started) is None:
+            raise CdpError(SCREENCAST_REFUSED)
 
     def _take_snapshot(self) -> None:
         session = self.attach_session()

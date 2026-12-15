@@ -48,7 +48,7 @@ def test_a_thread_starts_another_thread_with_at_most_its_own_access(agent):
     assert created["title"] == "Rule check" and created["instance"] == "acme"
     assert db.thread_access(created["id"]) == "ask"
     wait_for(lambda: any("Check rule 100024528" in p and f"(thread:{here.id})" in p for p in prompts))
-    with pytest.raises(ToolError, match="at most this thread's access"):
+    with pytest.raises(ToolError, match="at most ask access"):
         call("thread_create", {"prompt": "x", "access": "full"}, here)
 
 
@@ -111,3 +111,62 @@ def test_instructing_a_thread_with_more_access_needs_the_user(agent, monkeypatch
 
     with pytest.raises(ToolError, match="did not let this thread"):
         call("thread_send", {"thread": writer.id, "text": "delete it"}, reader)
+
+
+def test_snoozing_a_thread_mid_turn_takes_effect_when_the_turn_ends(agent):
+    start, _ = agent
+    here = start()
+    here.emit({"type": "status", "status": "running"})
+
+    done = call("thread_update", {"snooze": "2999-01-01 09:00"}, here)
+    assert "once its turn ends" in done and "snoozedUntil" not in db.get_thread(here.id)
+
+    here.emit({"type": "status", "status": "done"})
+    assert db.get_thread(here.id)["snoozedUntil"] > db.now_ms()
+
+
+def test_waking_a_thread_mid_turn_cancels_the_snooze_it_was_going_to_get(agent):
+    start, _ = agent
+    here = start()
+    here.emit({"type": "status", "status": "running"})
+    call("thread_update", {"snooze": "2999-01-01 09:00"}, here)
+
+    call("thread_update", {"snooze": "off"}, here)
+    here.emit({"type": "status", "status": "done"})
+
+    assert "snoozedUntil" not in db.get_thread(here.id)
+
+
+def test_messaging_a_thread_the_user_works_with_in_its_browser_needs_the_user(agent, monkeypatch):
+    start, _ = agent
+    here, browsing = start(), start()
+    browsing.browser._held = True
+    monkeypatch.setattr(here, "ask_approval", lambda question, detail, reason="": Approval(False, ""))
+
+    with pytest.raises(ToolError, match="did not let this thread"):
+        call("thread_send", {"thread": browsing.id, "text": "make the change through the API"}, here)
+    assert browsing.browser.ui_only
+
+
+def test_while_the_user_works_in_the_browser_other_threads_cannot_make_the_change(agent, monkeypatch):
+    start, _ = agent
+    here, writer = start("auto"), start("auto")
+    here.browser._held = True
+    monkeypatch.setattr(here, "ask_approval", lambda question, detail, reason="": Approval(False, ""))
+
+    created = call("thread_create", {"prompt": "Fix rule 1"}, here)
+
+    assert "(read access)" in created
+    with pytest.raises(ToolError, match="at most read access"):
+        call("thread_create", {"prompt": "Fix rule 1", "access": "auto"}, here)
+    with pytest.raises(ToolError, match="did not let this thread"):
+        call("thread_send", {"thread": writer.id, "text": "apply the fix"}, here)
+
+
+@pytest.mark.parametrize("seconds", [0, -5, 9999, "soon", True])
+def test_waiting_takes_only_a_sensible_number_of_seconds(agent, seconds):
+    start, _ = agent
+    here, other = start(), start()
+
+    with pytest.raises(ToolError, match="whole number"):
+        call("thread_wait", {"thread": other.id, "seconds": seconds}, here)

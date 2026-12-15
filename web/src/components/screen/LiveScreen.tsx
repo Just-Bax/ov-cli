@@ -448,9 +448,9 @@ export function LiveScreen({
               )}
             </div>
           ) : null}
-          {phase === 'live' && note ? (
+          {(phase === 'live' && note) || (phase === 'gone' && frame && failure) ? (
             <div className="pointer-events-none absolute top-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded-full bg-[#263238]/80 px-3 py-1 text-center text-[11.5px] text-white">
-              {note}
+              {phase === 'live' ? note : failure}
             </div>
           ) : null}
           {phase === 'live' && focusOnStart && !focused ? (

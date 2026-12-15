@@ -75,6 +75,7 @@ class BrowserSlot:
         self._shown: dict[str, Any] | None = None
         self._held = False
         self._wait = threading.Event()
+        self._wait_id = 0
 
     def saw(self, page: str) -> None:
         with self._lock:
@@ -119,6 +120,7 @@ class BrowserSlot:
         screen.follow = lambda: pilot.active_target
         screen.watch = self.user_did
         with self._lock:
+            self._held = True
             self._open = _Open(alias, pilot, screen)
             self._user_actions.clear()
             self._shown = None
@@ -154,17 +156,21 @@ class BrowserSlot:
     def wait_stop(self) -> threading.Event:
         with self._lock:
             self._wait = threading.Event()
+            self._wait_id += 1
             return self._wait
 
     def show_wait(self, since_ms: int) -> None:
-        self._emit({"type": "browser", "browser": {"waiting": {"since": since_ms}}})
+        with self._lock:
+            wait_id = self._wait_id
+        self._emit({"type": "browser", "browser": {"waiting": {"since": since_ms, "id": wait_id}}})
 
     def end_wait(self) -> None:
         self._emit({"type": "browser", "browser": {"waiting": None}})
 
-    def stop_waiting(self) -> None:
+    def stop_waiting(self, wait_id: int) -> None:
         with self._lock:
-            self._wait.set()
+            if wait_id == self._wait_id:
+                self._wait.set()
 
     def pointer(self, point: Point, press: bool) -> None:
         pointer = {"x": point.x, "y": point.y, "step": next(_steps), "press": press}
@@ -219,14 +225,7 @@ class BrowserSlot:
         _stage.update(width=_clamp(width, MAX_WIDTH), height=_clamp(height, MAX_HEIGHT))
         self.pilot().resize(_stage["width"], _stage["height"])
 
-    def close_by_agent(self) -> None:
-        was_live = self.live
-        self.close()
-        with self._lock:
-            self._held = was_live
-
     def close(self) -> None:
-        self.release()
         current = self._take(None)
         if current is None:
             return

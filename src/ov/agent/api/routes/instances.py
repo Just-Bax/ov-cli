@@ -5,7 +5,7 @@ from typing import Any
 
 from ov.agent.api.handler import Handler, HttpError, required, route
 from ov.agent.api.screen import Screen, find_screen, screen_key
-from ov.agent.api.streams import push_input, stream_screen
+from ov.agent.api.streams import push_input, stream_asks, stream_screen
 from ov.agent.instances import access, graph
 from ov.agent.instances.ovproc import find_instance, instances, login, remember, run_ov
 
@@ -119,6 +119,11 @@ def _screen_of(h: Handler) -> Screen:
 @route("GET", "/api/signin/screen")
 def signin_screen(h: Handler) -> None:
     stream_screen(h, _screen_of(h))
+
+
+@route("GET", "/api/signin/asks")
+def signin_asks(h: Handler) -> None:
+    stream_asks(h, _screen_of(h))
 
 
 @route("POST", "/api/signin/input")

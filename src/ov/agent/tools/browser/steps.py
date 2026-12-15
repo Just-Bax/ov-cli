@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ov.agent.tools.base import Handler, Tool, ToolContext, ToolError, int_param, string_param
-from ov.agent.tools.browser.page import dialog_note, result, settle
+from ov.agent.tools.browser.page import dialog_note, result, settle_after
 from ov.agent.tools.browser.specs import (
     AIM,
     DEFAULT_WAIT_SECONDS,
@@ -34,6 +34,7 @@ UNKNOWN_STEP = "Step {number}: {action!r} is not a step; use one of {actions}."
 STEP_NEEDS_AIM = "Step {number} ({action}) needs one of ref, locator, or x and y."
 STEP_NEEDS = "Step {number} ({action}) needs {fields}."
 STOPPED_AT = "Stopped at step {number} of {total}: {error}"
+NOT_READY = "The page was not ready after step {number}, so the last {left} step(s) did not run."
 MOVED_ON = (
     "The page went to another address after step {number}, so the last {left} step(s) did not run. Take a snapshot "
     "and continue from there."
@@ -71,7 +72,6 @@ def _do_steps(steps: list[dict[str, Any]], actions: Actions, ctx: ToolContext, p
         ctx.cancel.check()
         try:
             done.append(f"{number}. {actions[step['action']](step, ctx)}")
-            ready, waited = settle(ctx, pilot)
         except DialogOpen:
             raise
         except (ToolError, BrowserError) as exc:
@@ -80,10 +80,12 @@ def _do_steps(steps: list[dict[str, Any]], actions: Actions, ctx: ToolContext, p
             done.append(STOPPED_AT.format(number=number, total=len(steps), error=exc))
             return
 
-        if waited:
-            done.append(waited)
+        waited = settle_after(ctx, pilot)
+        if waited.note:
+            done.append(waited.note)
         left = len(steps) - number
-        if left and not ready:
+        if left and not waited.go_on:
+            done.append(NOT_READY.format(number=number, left=left))
             return
         if left and pilot.where()[1] != start:
             done.append(MOVED_ON.format(number=number, left=left))

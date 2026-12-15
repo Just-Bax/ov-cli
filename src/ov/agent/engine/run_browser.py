@@ -47,6 +47,7 @@ class BrowserMixin:
         if self.browser.live:
             self._notes.append(BROWSER_CLOSED_NOTE)
         self.browser.close()
+        self.browser.release()
 
     def drive_browser(self, goal: str, cancel: Cancel) -> str:
         return self.agent.drive_browser(self, self._helper_model(), goal, cancel)

@@ -185,6 +185,7 @@ class QueueMixin:
         with self._lock:
             steers, self._steers = self._steers, []
         if steers:
+            self.browser.release()
             self._emit_queue()
         return steers
 

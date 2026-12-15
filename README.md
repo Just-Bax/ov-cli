@@ -521,7 +521,8 @@ In **Settings**:
   runs commands (git, builds, tests) only inside it. Add notes so it knows where things
   are. See [Coding in the workspace](#coding-in-the-workspace).
 - **Instances** lists your `ov` sign-ins and signs in to new ones, on the instance's own
-  login page shown inside the app (or in a separate window), or with an API token (access
+  login page shown inside the app once it needs you (single sign-on that finishes by itself
+  shows no window at all), in a separate window, or with an API token (access
   key and secret key from Admin > Auth Tokens). Right after a sign-in it checks what your
   account can use there and shows it under the instance: the platform version and edition,
   and Test SQL, component export and import, schema metadata, the platform DB source and
@@ -628,6 +629,14 @@ The agent's tools come in groups, and the system prompt lists the ones a thread 
 | Skills | `skill_read` |
 | Threads | `thread_list`, `thread_read` (another thread), `thread_search` (every other thread, by title and messages), `thread_create`, `thread_send`, `thread_update` (rename, pin, snooze, settle), `thread_stop`, `thread_wait` |
 | Run | `run_read` (attachments, exports and long output in the run folder), `run_grid` (records as a grid in the thread), `run_wait` (wait for a job or a value to change), `run_ask`, `run_report` |
+
+The browser beside the chat is the one you and the agent share. While it is open, the agent
+changes things only through the page, and closing the browser itself does not lift that
+until you write again. Every browser step waits until the page has really finished
+loading: no request still running and no loader on screen. The pane shows how long it has
+waited, with **Stop waiting**, and after two minutes you choose whether to keep waiting; a
+slow page is never counted as a failure. When a page is busy or showing a dialog, the pane
+says so instead of going blank.
 
 ### Grids and data changes
 

@@ -20,7 +20,6 @@ WINDOWED = (
     "edits",
     "compactions",
 )
-INDEXED = ("items", "chat", "tools", "changes", "grids", "questions", "logins", "edits", "compactions")
 PRIVATE = ("session", "positions")
 TOOL_DETAIL = ("input", "output")
 EDIT_DETAIL = ("before", "after")
@@ -45,7 +44,7 @@ def empty_state(summary: dict[str, Any], access: str) -> State:
         "queueHeld": False,
         "steering": [],
         "session": {"id": None, "turns": {}, "spent": 0.0},
-        "positions": {collection: {} for collection in INDEXED},
+        "positions": {collection: {} for collection in WINDOWED},
     }
 
 

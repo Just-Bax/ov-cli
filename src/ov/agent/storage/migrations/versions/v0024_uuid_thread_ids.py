@@ -3,13 +3,13 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import uuid
 from pathlib import Path
 
 import sqlalchemy as sa
 from alembic import op
 from claude_agent_sdk import project_key_for_directory
 
+from ov.core.ids import uuid7_at
 from ov.core.paths import agent_dir
 
 revision = "0024"
@@ -21,11 +21,7 @@ RUNS_DIR = "runs"
 CLAUDE_HOME_ENV = "CLAUDE_CONFIG_DIR"
 CLAUDE_HOME = ".claude"
 CLAUDE_PROJECTS = "projects"
-RANDOM_BYTES = 10
-VERSION = 7
-VARIANT = 0b10
-RANDOM_A_BITS = 12
-RANDOM_B_BITS = 62
+TRANSCRIPTS = "*.jsonl"
 ID_CHARS = "[0-9a-z]"
 TEXT_EVENTS = "type IN ('user_message', 'agent_message')"
 REKEYED = (
@@ -35,15 +31,11 @@ REKEYED = (
     "UPDATE message SET thread_id = (SELECT new FROM id_map WHERE old = message.thread_id)",
     "UPDATE usage SET thread_id = (SELECT new FROM id_map WHERE old = usage.thread_id)",
 )
-REWRITTEN = (("event", "data"), ("message", "content"))
+REWRITTEN = (("event", "data"), ("message", "content"), ("message", "tool_calls"))
 
 
 def _uuid7(created_ms: int, old_id: str) -> str:
-    random = int.from_bytes(hashlib.sha256(old_id.encode("utf-8")).digest()[:RANDOM_BYTES], "big")
-    random_a = random >> (RANDOM_BYTES * 8 - RANDOM_A_BITS)
-    random_b = random & ((1 << RANDOM_B_BITS) - 1)
-    value = (created_ms << 80) | (VERSION << 76) | (random_a << 64) | (VARIANT << 62) | random_b
-    return str(uuid.UUID(int=value))
+    return uuid7_at(created_ms, hashlib.sha256(old_id.encode("utf-8")).digest())
 
 
 def _rekey(conn: sa.Connection, mapping: dict[str, str]) -> None:
@@ -57,15 +49,21 @@ def _rekey(conn: sa.Connection, mapping: dict[str, str]) -> None:
     conn.exec_driver_sql("DROP TABLE id_map")
 
 
-def _rewrite_references(conn: sa.Connection, mapping: dict[str, str]) -> None:
+def _references(mapping: dict[str, str]) -> re.Pattern[str]:
     olds = "|".join(re.escape(old) for old in sorted(mapping, key=len, reverse=True))
-    reference = re.compile(f"(?<!{ID_CHARS})({olds})(?!{ID_CHARS})")
+    return re.compile(f"(?<!{ID_CHARS})({olds})(?!{ID_CHARS})")
 
+
+def _rewritten(text: str, reference: re.Pattern[str], mapping: dict[str, str]) -> str:
+    return reference.sub(lambda found: mapping[found.group(1)], text)
+
+
+def _rewrite_references(conn: sa.Connection, mapping: dict[str, str], reference: re.Pattern[str]) -> None:
     for table, column in REWRITTEN:
         rows = conn.exec_driver_sql(f"SELECT rowid, {column} FROM {table} WHERE {column} IS NOT NULL").all()
         changed = []
         for rowid, value in rows:
-            rewritten = reference.sub(lambda found: mapping[found.group(1)], value)
+            rewritten = _rewritten(value, reference, mapping)
             if rewritten != value:
                 changed.append({"value": rewritten, "rowid": rowid})
         if changed:
@@ -84,14 +82,23 @@ def _move(source: Path, target: Path) -> None:
     source.rename(target)
 
 
-def _move_folders(mapping: dict[str, str]) -> None:
+def _rewrite_transcripts(folder: Path, reference: re.Pattern[str], mapping: dict[str, str]) -> None:
+    for transcript in folder.glob(TRANSCRIPTS):
+        text = transcript.read_text(encoding="utf-8")
+        rewritten = _rewritten(text, reference, mapping)
+        if rewritten != text:
+            transcript.write_text(rewritten, encoding="utf-8")
+
+
+def _move_folders(mapping: dict[str, str], reference: re.Pattern[str]) -> None:
     runs = agent_dir(RUNS_DIR)
     projects = _claude_projects()
     for old, new in mapping.items():
-        old_key = project_key_for_directory(runs / old)
-        new_key = project_key_for_directory(runs / new)
-        _move(projects / old_key, projects / new_key)
+        sessions = projects / project_key_for_directory(runs / new)
+        _move(projects / project_key_for_directory(runs / old), sessions)
         _move(runs / old, runs / new)
+        if sessions.is_dir():
+            _rewrite_transcripts(sessions, reference, mapping)
 
 
 def upgrade() -> None:
@@ -99,13 +106,17 @@ def upgrade() -> None:
     rows = conn.exec_driver_sql("SELECT id, created_at FROM thread").all()
     mapping = {old: _uuid7(created, old) for old, created in rows}
 
-    if mapping:
-        _rekey(conn, mapping)
-        _rewrite_references(conn, mapping)
-
     op.create_index("event_by_text", "event", ["thread_id", "position"], sqlite_where=sa.text(TEXT_EVENTS))
-    _move_folders(mapping)
+    if not mapping:
+        return
+
+    reference = _references(mapping)
+    _rekey(conn, mapping)
+    _rewrite_references(conn, mapping, reference)
+    _move_folders(mapping, reference)
 
 
 def downgrade() -> None:
-    raise NotImplementedError("This schema cannot be downgraded; restore agent.0023.bak.db instead.")
+    raise NotImplementedError(
+        "This schema cannot be downgraded: thread ids, their run folders and Claude session folders were renamed."
+    )

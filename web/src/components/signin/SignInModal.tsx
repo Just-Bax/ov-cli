@@ -224,9 +224,8 @@ export function SignInModal({
 
   const streaming = phase === 'waiting' && method === 'browser' && !separate
   const signingIn = streaming && !needsYou
-  useNeededBy(
-    signingIn && target ? api.signInScreenUrl(target.url, target.tenant) : undefined,
-    () => setNeedsYou(true),
+  useNeededBy(signingIn && target ? api.signInAsksUrl(target.url, target.tenant) : undefined, () =>
+    setNeedsYou(true),
   )
   const dismiss = () => {
     if (streaming && target) void api.cancelSignIn(target.url, target.tenant).catch(reportError)
