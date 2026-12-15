@@ -116,7 +116,7 @@ class RunManager:
         run_id = _new_id()
         summary = db.create_thread(run_id, title, provider, model, instance=instance, access=access, lineage=lineage)
 
-        run = Run(run_id, empty_state(summary, access), -1)
+        run = Run(run_id, empty_state(summary, access), -1, self)
         with self._lock:
             self._runs[run_id] = run
         status_feed.publish({"kind": "list"})
@@ -144,7 +144,7 @@ class RunManager:
 
             state, seq = stored
             state.pop("browser", None)
-            run = Run(run_id, state, seq)
+            run = Run(run_id, state, seq, self)
             if run.access == Access.FULL and not self.full_access:
                 run.set_access(Access.AUTO, FULL_ACCESS_OFF_NOTE)
             self._evict()

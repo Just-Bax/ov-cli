@@ -13,11 +13,12 @@ from ov.agent.tools import (
     pagerduty,
     plsql,
     thread,
+    threads,
     workspace,
 )
 from ov.agent.tools.base import Tool
 
-CORE_TOOLS = [*onevizion.TOOLS, *data_change.TOOLS, *grid.TOOLS, *thread.TOOLS]
+CORE_TOOLS = [*onevizion.TOOLS, *data_change.TOOLS, *grid.TOOLS, *thread.TOOLS, *threads.TOOLS]
 TOOLS = [
     *CORE_TOOLS,
     *plsql.TOOLS,
@@ -69,9 +70,15 @@ TOOL_GROUPS: list[tuple[str, str, list[str]]] = [
     ),
     ("Skills", "guides for each area", ["skill_read"]),
     (
+        "Threads",
+        "other OV Agent threads: find and read them, start and message them, rename, pin, snooze, settle, stop "
+        "and wait for them; organize threads only when the user asks",
+        _names(threads.TOOLS),
+    ),
+    (
         "Run",
-        "the run folder, other threads, waiting, questions to the user and the result",
-        ["run_read", "thread_read", "thread_search", "run_grid", "run_wait", "run_ask", "run_report"],
+        "the run folder, waiting, questions to the user and the result",
+        ["run_read", "run_grid", "run_wait", "run_ask", "run_report"],
     ),
 ]
 

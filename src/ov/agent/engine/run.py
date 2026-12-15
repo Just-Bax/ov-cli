@@ -29,6 +29,7 @@ from ov.agent.engine.run_tools import ToolsMixin
 from ov.agent.engine.tasks import Task
 from ov.agent.providers.base import AgentProvider, Initiator
 from ov.agent.storage import db
+from ov.agent.tools.base import ThreadDesk
 
 RESTART_NOTE = (
     "OV Agent restarted while you were working, so your turn stopped part way. Tool calls that were running were "
@@ -67,8 +68,8 @@ class Run(
     _stable: BranchPoint | None
     _vague_title: str | None
 
-    def __init__(self, run_id: str, state: dict[str, Any], seq: int) -> None:
-        self.id, self.state, self.seq = run_id, state, seq
+    def __init__(self, run_id: str, state: dict[str, Any], seq: int, threads: ThreadDesk) -> None:
+        self.id, self.state, self.seq, self.threads = run_id, state, seq, threads
         self.work_dir = run_dir(run_id)
         self.cancel = Cancel()
         self.opened: set[str] = set()

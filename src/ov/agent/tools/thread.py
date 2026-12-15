@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import re
 import time
 from pathlib import Path
 from typing import Any
@@ -10,7 +9,6 @@ from ov.agent import skills
 from ov.agent import workspace as project
 from ov.agent.engine.files import IMAGE_EXTS, image_mime, within
 from ov.agent.integrations import datadog, pagerduty
-from ov.agent.storage import db
 from ov.agent.tools.base import (
     Tool,
     ToolContext,
@@ -24,7 +22,6 @@ from ov.agent.tools.base import (
 )
 from ov.agent.tools.onevizion import INSTANCE, entity_link, run_sql
 
-THREAD_ID = re.compile(r"([a-z0-9]+)/?$")
 MAX_WAIT_SECONDS = 1800
 DEFAULT_WAIT_EVERY_SECONDS = 30
 MIN_WAIT_EVERY_SECONDS = 10
@@ -33,9 +30,6 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024
 BINARY_SNIFF_BYTES = 4096
 TEXT_COPY_SUFFIX = ".txt"
 MAX_QUESTIONS = 5
-MIN_SEARCH_CHARS = 3
-SEARCH_TIME_FORMAT = "%Y-%m-%d %H:%M"
-MS_PER_SECOND = 1000
 MIN_OPTIONS = 2
 MAX_OPTIONS = 5
 HEADER_CHARS = 12
@@ -301,30 +295,6 @@ def _wait(args: dict[str, Any], ctx: ToolContext) -> str:
     return clip(f"No change in {seconds}s. Last result:\n{latest}", ctx, "result")
 
 
-def _read_thread(args: dict[str, Any], ctx: ToolContext) -> str:
-    found = THREAD_ID.search(str(args["thread"]).strip())
-    if found is None:
-        raise ToolError(f"Not a thread id or link: {args['thread']}")
-    return clip(ctx.read_thread(found.group(1)), ctx, "thread")
-
-
-def _search_threads(args: dict[str, Any], ctx: ToolContext) -> str:
-    query = str(args["query"]).strip()
-    if len(query) < MIN_SEARCH_CHARS:
-        raise ToolError(f"Search for at least {MIN_SEARCH_CHARS} characters.")
-
-    found = [t for t in db.search_threads(query) if t["id"] != ctx.id]
-    if not found:
-        return f"No other thread mentions {query!r}."
-
-    lines = [
-        f"- {t['id']} | {t['title']} | {t.get('instance') or 'no instance'} | {t['status']} | "
-        f"{time.strftime(SEARCH_TIME_FORMAT, time.localtime(t['updatedAt'] / MS_PER_SECOND))}\n  {t['snippet']}"
-        for t in found
-    ]
-    return clip("\n".join(lines), ctx, "threads")
-
-
 def _wait_label(args: dict[str, Any]) -> str:
     what = " for a SQL result to change" if args.get("sql") else ""
     return f"Wait up to {args.get('seconds')}s{what}"
@@ -352,26 +322,6 @@ TOOLS = [
         ["path"],
         lambda a: f"read {a.get('path')}",
         _read_file,
-    ),
-    Tool(
-        "thread_read",
-        "Read another OV Agent thread the user points you to, by its id or link: its title, instance and status, "
-        "every user message, the agent's replies, tool steps, questions, proposed changes and results. Use it to "
-        "check what was done there or to carry on from it. Read-only.",
-        {"thread": string_param("Thread id, like rmvz9w924azo9, or the thread's link")},
-        ["thread"],
-        lambda a: f"read thread {a.get('thread')}",
-        _read_thread,
-    ),
-    Tool(
-        "thread_search",
-        "Search every other OV Agent thread by title and by what the user and the agent wrote. Use it before "
-        "investigating something that may have been checked already, then open the right thread with thread_read. "
-        "Read-only.",
-        {"query": string_param("Words to find, like a ticket key, table, rule or error text")},
-        ["query"],
-        lambda a: f"search threads for {a.get('query')}",
-        _search_threads,
     ),
     Tool(
         "run_wait",

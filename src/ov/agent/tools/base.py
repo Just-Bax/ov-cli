@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from ov.agent.engine.cancel import Cancel
 from ov.agent.engine.guard import Effect, Verdict
+from ov.agent.storage.models import Access
 
 if TYPE_CHECKING:
     from ov.agent.engine.browsing import BrowserSlot
@@ -64,14 +65,24 @@ class Approval:
     note: str
 
 
+class ThreadDesk(Protocol):
+    def create(self, data: dict[str, Any], provider: str, model: str) -> Any: ...
+    def get(self, run_id: str) -> Any: ...
+
+
 class ToolContext(Protocol):
     id: str
     work_dir: Path
     cancel: Cancel
     vision: bool
     instance: str
+    provider: str
+    model: str
+    access: Access
+    state: dict[str, Any]
     opened: set[str]
     browser: BrowserSlot
+    threads: ThreadDesk
 
     def emit(self, event: dict[str, Any]) -> None: ...
     def has_outcome(self) -> bool: ...

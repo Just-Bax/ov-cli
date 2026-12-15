@@ -609,6 +609,13 @@ Branches carry the findings made before them, and **New thread from findings** s
 thread that knows only those facts, the instance and the files: much smaller than a branch.
 The agent can also look for earlier work with `thread_search` and open it with `thread_read`.
 
+The agent can work with threads the way you do from the sidebar, when you ask it to: start a
+thread that works on its own prompt in parallel (`thread_create`, with at most this thread's
+access), message another thread (`thread_send`), wait for its reply (`thread_wait`), stop it
+(`thread_stop`), and rename, pin, snooze, wake, settle or reopen any thread, this one included
+(`thread_update`). Messages it sends end with a link back to the thread they came from. A
+message to a thread with more access than the sender waits for your approval.
+
 The agent's tools come in groups, and the system prompt lists the ones a thread has:
 
 | Group | Tools |
@@ -619,7 +626,8 @@ The agent's tools come in groups, and the system prompt lists the ones a thread 
 | Datadog | `dd_logs`, `dd_metrics`, `dd_monitors`, `dd_events`, `dd_apm` |
 | PagerDuty | `pd_incidents`, `pd_incident`, `pd_oncall`, `pd_directory`; with changes allowed also `pd_note`, `pd_ack`, `pd_resolve`, `pd_escalate`, `pd_reassign`, `pd_snooze` |
 | Skills | `skill_read` |
-| Run | `run_read` (attachments, exports and long output in the run folder), `thread_read` (another thread), `thread_search` (every other thread, by title and messages), `finding_save` (a verified fact on this thread), `run_grid` (records as a grid in the thread), `run_wait` (wait for a job or a value to change), `run_ask`, `run_report` |
+| Threads | `thread_list`, `thread_read` (another thread), `thread_search` (every other thread, by title and messages), `thread_create`, `thread_send`, `thread_update` (rename, pin, snooze, settle), `thread_stop`, `thread_wait` |
+| Run | `run_read` (attachments, exports and long output in the run folder), `run_grid` (records as a grid in the thread), `run_wait` (wait for a job or a value to change), `run_ask`, `run_report` |
 
 ### Grids and data changes
 
