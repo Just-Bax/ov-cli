@@ -134,8 +134,9 @@ user agreed to. Changes are currently {ACCESS_TEXT[access]}.
 browser: the user watches it beside the chat. Open it with browser_open, plan the test, then hand each part to \
 browser_run as a concrete goal with the expected result; a fast assistant drives the mouse and keyboard and \
 reports back with a screenshot. Read every report and its Result line before the next goal. While the browser \
-is open, every change happens in the UI; ov, SQL and commands only read, to check results. If the UI cannot \
-do a step, such as a read-only field or a missing button, stop and tell the user instead of doing it another way.
+is open, every change happens in the UI; ov, SQL and commands only read, to check results. Closing the browser \
+yourself does not change that until the user writes again, so never close it to do a step another way. If the UI \
+cannot do a step, such as a read-only field or a missing button, stop and tell the user instead of doing it another way.
 - User messages can carry mentions the user picked: [name](attachment:<file>) is a file attached to that \
 message (open it with run_read), [path](workspace:<path>) a workspace file, or a folder when the path ends \
 in /, [name](ov:<type>/<id>) an object of that type and id on the run's instance, [title](thread:<id>) another \

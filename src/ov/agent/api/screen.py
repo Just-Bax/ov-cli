@@ -8,11 +8,9 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import sync_playwright
-
 from ov.agent.engine.cancel import Cancel
-from ov.browser.model import Element, first_line
+from ov.browser.cdp import CdpError, Session, browser_ready, pages
+from ov.browser.model import Element
 from ov.browser.reader import NAME_CHARS, VALUE_CHARS
 from ov.browser.scripts import NODE_SCRIPT
 from ov.onevizion.login import SCREEN_BOOST_ENV, SCREEN_PORT_ENV, SCREEN_SIZE_ENV
@@ -32,8 +30,14 @@ SCREENCAST = {"format": "jpeg", "quality": JPEG_QUALITY, "maxWidth": MAX_WIDTH, 
 SNAPSHOT = {"format": "jpeg", "quality": JPEG_QUALITY}
 MAX_EVENTS = 200
 MAX_TEXT_CHARS = 2000
-ATTACH_ATTEMPTS = 20
 ATTACH_RETRY_SECONDS = 0.25
+LIST_SECONDS = 0.25
+NOTE_AFTER_SECONDS = 3
+PROBE_SECONDS = 1.0
+DESCRIBE_SECONDS = 1.0
+PROBE = {"expression": "0"}
+BUSY_NOTE = "The page is busy or showing a dialog, so it draws nothing yet. It appears here as soon as it is free."
+NOT_STARTED = "The browser did not start."
 
 MOUSE_EVENTS = {"mousePressed", "mouseReleased", "mouseMoved"}
 KEY_EVENTS = {"keyDown", "keyUp", "rawKeyDown", "char"}
@@ -87,13 +91,13 @@ class Screen:
         self.seq = 0
         self.closed = False
         self.failure: str | None = None
+        self.note: str | None = None
         self.cancel = Cancel()
         self.follow: Follow | None = None
         self.watch: Watch | None = None
         self._changed = threading.Condition()
         self._input: queue.SimpleQueue[dict[str, Any]] = queue.SimpleQueue()
         self._stop = threading.Event()
-        self._woken = threading.Event()
         self._viewers = 0
         self._acted_at = 0.0
         self._thread = threading.Thread(target=self._run, name="signin-screen", daemon=True)
@@ -111,20 +115,17 @@ class Screen:
 
     def stop(self) -> None:
         self._stop.set()
-        self._woken.set()
 
     def push(self, events: list[dict[str, Any]]) -> None:
         if self.closed:
             raise ScreenError("The sign-in browser has closed.")
         for event in events[:MAX_EVENTS]:
             self._input.put(_checked(event))
-        self._woken.set()
 
     @contextlib.contextmanager
     def viewing(self) -> Iterator[None]:
         with self._changed:
             self._viewers += 1
-        self._woken.set()
         try:
             yield
         finally:
@@ -144,95 +145,97 @@ class Screen:
 
     def _run(self) -> None:
         try:
-            with sync_playwright() as p:
-                browser = self._connect(p)
-                if browser is None:
-                    self.failure = "The sign-in browser did not start."
-                else:
-                    self._mirror(browser.contexts[0])
-        except PlaywrightError as exc:
-            self.failure = None if self._stop.is_set() or self.frame is not None else str(exc).splitlines()[0]
+            if self._started():
+                self._mirror()
+            elif not self._stop.is_set():
+                self.failure = NOT_STARTED
+        except CdpError as exc:
+            self.failure = None if self._stop.is_set() or self.frame is not None else str(exc)
         finally:
             self.closed = True
             self._publish()
 
-    def _connect(self, p: Any) -> Any:
+    def _started(self) -> bool:
         deadline = time.monotonic() + CONNECT_WAIT_SECONDS
         while not self._stop.is_set() and time.monotonic() < deadline:
-            try:
-                return p.chromium.connect_over_cdp(f"http://{LOOPBACK_HOST}:{self.port}")
-            except PlaywrightError:
-                time.sleep(CONNECT_RETRY_SECONDS)
+            if browser_ready(self.port):
+                return True
+            self._stop.wait(CONNECT_RETRY_SECONDS)
 
-        return None
+        return False
 
-    def _mirror(self, context: Any) -> None:
-        context.on("dialog", _leave_to_owner)
-        feed = _Feed(self._publish)
-        targets: dict[Any, str] = {}
-        cdp: Any = None
-        failed = 0
-        while not self._stop.is_set():
-            pages = [pg for pg in context.pages if not pg.is_closed()]
-            if not pages:
-                return
+    def _mirror(self) -> None:
+        view = _View(self._publish)
+        order: list[str] = []
+        listed: list[dict[str, Any]] = []
+        listed_at = 0.0
+        try:
+            while not self._stop.is_set():
+                if view.session is None or time.monotonic() - listed_at >= LIST_SECONDS:
+                    listed, listed_at = pages(self.port), time.monotonic()
+                if not listed:
+                    return
 
-            try:
-                cdp = self._follow(context, pages, targets, feed, cdp)
-                feed.cast(cdp, self._viewers > 0)
-            except PlaywrightError as exc:
-                failed = _attach_failed(exc, failed, feed, targets)
-                cdp = None
-                continue
+                try:
+                    self._show(view, self._shown(listed, order, view.target_id))
+                except CdpError:
+                    view.detach()
+                    listed_at = 0.0
+                    self._stop.wait(ATTACH_RETRY_SECONDS)
+                self._set_note(view)
+        finally:
+            view.detach()
 
-            failed = 0
-            with contextlib.suppress(PlaywrightError):
-                feed.flush(cdp)
-                self._apply_input(cdp)
-                self._rest(feed)
+    def _show(self, view: _View, target: dict[str, Any]) -> None:
+        if view.target_id != target["id"]:
+            view.attach(target)
 
-    def _apply_input(self, cdp: Any) -> None:
+        session = view.attach_session()
+        view.locate(target["url"])
+        view.cast(self._viewers > 0)
+        view.probe()
+        view.take(session.events(self._pause(view)))
+        view.flush()
+        self._apply_input(session)
+
+    def _pause(self, view: _View) -> float:
+        if time.monotonic() - max(self._acted_at, view.framed_at) < ACTIVE_SECONDS:
+            return LOOP_MS / 1000
+        return FRAME_INTERVAL_SECONDS if self._viewers else UNWATCHED_PAUSE_SECONDS
+
+    def _set_note(self, view: _View) -> None:
+        note = BUSY_NOTE if view.stuck(NOTE_AFTER_SECONDS) else None
+        if note != self.note:
+            self.note = note
+            self._publish()
+
+    def _apply_input(self, session: Session) -> None:
         while not self._input.empty():
             event = self._input.get()
-            self._report(cdp, event)
-            _apply(cdp, event)
+            self._report(session, event)
+            _apply(session, event)
             self._acted_at = time.monotonic()
 
-    def _rest(self, feed: _Feed) -> None:
-        if time.monotonic() - max(self._acted_at, feed.framed_at) < ACTIVE_SECONDS:
-            feed.page.wait_for_timeout(LOOP_MS)
-            return
-
-        self._woken.wait(FRAME_INTERVAL_SECONDS if self._viewers else UNWATCHED_PAUSE_SECONDS)
-        self._woken.clear()
-        feed.page.wait_for_timeout(0)
-
-    def _report(self, cdp: Any, event: dict[str, Any]) -> None:
+    def _report(self, session: Session, event: dict[str, Any]) -> None:
         if self.watch is None:
             return
 
-        action = _user_action(cdp, event)
+        action = _user_action(session, event)
         if action is not None:
             self.watch(action)
 
-    def _follow(self, context: Any, pages: list[Any], targets: dict[Any, str], feed: _Feed, cdp: Any) -> Any:
-        shown = self._shown(context, pages, targets, feed.page)
-        if shown is feed.page:
-            return cdp
-        return feed.watch(context, shown, cdp)
+    def _shown(self, listed: list[dict[str, Any]], order: list[str], current: str | None) -> dict[str, Any]:
+        alive = {target["id"]: target for target in listed}
+        order[:] = [target_id for target_id in order if target_id in alive]
+        order.extend(target_id for target_id in alive if target_id not in order)
 
-    def _shown(self, context: Any, pages: list[Any], targets: dict[Any, str], current: Any) -> Any:
         if self.follow is None:
-            return pages[-1]
+            return alive[order[-1]]
 
         wanted = self.follow()
-        for page in pages:
-            if page not in targets:
-                targets[page] = _target_id(context, page)
-            if targets[page] == wanted:
-                return page
-
-        return current if current in pages else pages[-1]
+        if wanted in alive:
+            return alive[wanted]
+        return alive[current] if current in alive else alive[order[-1]]
 
 
 def _user_action(cdp: Any, event: dict[str, Any]) -> str | None:
@@ -255,10 +258,10 @@ def _clicked(cdp: Any, x: float, y: float) -> str:
     at = {"x": round(x), "y": round(y)}
     try:
         found = _element_at(cdp, at)
-    except PlaywrightError as exc:
-        return CLICKED_UNREAD.format(**at, reason=first_line(exc))
+    except CdpError as exc:
+        return CLICKED_UNREAD.format(**at, reason=exc)
     finally:
-        cdp.send("Runtime.releaseObjectGroup", {"objectGroup": USER_GROUP})
+        cdp.post("Runtime.releaseObjectGroup", {"objectGroup": USER_GROUP})
 
     if found is None:
         return CLICKED_EMPTY.format(**at)
@@ -266,8 +269,10 @@ def _clicked(cdp: Any, x: float, y: float) -> str:
 
 
 def _element_at(cdp: Any, at: dict[str, int]) -> dict[str, Any] | None:
-    hit = cdp.send("DOM.getNodeForLocation", {**at, "ignorePointerEventsNone": True})
-    node = cdp.send("DOM.resolveNode", {"backendNodeId": hit["backendNodeId"], "objectGroup": USER_GROUP})
+    hit = cdp.send("DOM.getNodeForLocation", {**at, "ignorePointerEventsNone": True}, DESCRIBE_SECONDS)
+    node = cdp.send(
+        "DOM.resolveNode", {"backendNodeId": hit["backendNodeId"], "objectGroup": USER_GROUP}, DESCRIBE_SECONDS
+    )
     found = cdp.send(
         "Runtime.callFunctionOn",
         {
@@ -276,99 +281,138 @@ def _element_at(cdp: Any, at: dict[str, int]) -> dict[str, Any] | None:
             "arguments": [{"value": {**at, "nameChars": NAME_CHARS, "valueChars": VALUE_CHARS}}],
             "returnByValue": True,
         },
+        DESCRIBE_SECONDS,
     )
     return found["result"].get("value")
 
 
-def _attach_failed(exc: PlaywrightError, failed: int, feed: _Feed, targets: dict[Any, str]) -> int:
-    if failed + 1 == ATTACH_ATTEMPTS:
-        raise exc
-
-    feed.page = None
-    targets.clear()
-    time.sleep(ATTACH_RETRY_SECONDS)
-    return failed + 1
-
-
-def _target_id(context: Any, page: Any) -> str:
-    session = context.new_cdp_session(page)
-    target = session.send("Target.getTargetInfo")["targetInfo"]["targetId"]
-    session.detach()
-    return target
-
-
-def _leave_to_owner(_: Any) -> None:
-    return None
-
-
-class _Feed:
-    def __init__(self, publish: Any) -> None:
-        self.page: Any = None
+class _View:
+    def __init__(self, publish: Callable[[dict[str, Any]], None]) -> None:
+        self.session: Session | None = None
+        self.target_id: str | None = None
+        self.url = ""
         self.casting = False
         self.framed_at = 0.0
         self._publish = publish
+        self._cast_at: float | None = None
+        self._snapshot: tuple[int, int] | None = None
+        self._probe: tuple[int, float] | None = None
+        self._probed_at = 0.0
         self._acks: list[int] = []
         self._latest: dict[str, Any] | None = None
+        self._shown: dict[str, Any] | None = None
         self._shown_at = 0.0
 
-    def watch(self, context: Any, page: Any, old: Any) -> Any:
-        if old is not None:
-            with contextlib.suppress(PlaywrightError):
-                old.detach()
+    def attach(self, target: dict[str, Any]) -> None:
+        self.detach()
+        self.session = Session(target)
+        self.target_id = target["id"]
 
-        self.page = page
+    def attach_session(self) -> Session:
+        if self.session is None:
+            raise CdpError("No page is attached.")
+        return self.session
+
+    def detach(self) -> None:
+        if self.session is not None:
+            self.session.close()
+        self.session = None
+        self.target_id = None
         self.casting = False
+        self._cast_at = None
+        self._snapshot = None
+        self._probe = None
         self._acks.clear()
-        cdp = context.new_cdp_session(page)
-        cdp.on("Page.screencastFrame", self._on_frame)
-        return cdp
+        self._latest = None
+        self._shown = None
 
-    def cast(self, cdp: Any, wanted: bool) -> None:
+    def stuck(self, seconds: float) -> bool:
+        now = time.monotonic()
+        starved = self._cast_at is not None and now - self._cast_at >= seconds
+        unanswered = self._probe is not None and now - self._probe[1] >= seconds
+        return self.casting and (starved or unanswered)
+
+    def probe(self) -> None:
+        if not self.casting:
+            return
+
+        session = self.attach_session()
+        if self._probe is not None:
+            if not session.replied(self._probe[0]):
+                return
+            session.forget(self._probe[0])
+            self._probe = None
+
+        if time.monotonic() - self._probed_at >= PROBE_SECONDS:
+            self._probed_at = time.monotonic()
+            self._probe = (session.request("Runtime.evaluate", PROBE), self._probed_at)
+
+    def cast(self, wanted: bool) -> None:
         if wanted == self.casting:
             return
 
+        session = self.attach_session()
         if not wanted:
-            cdp.send("Page.stopScreencast")
+            session.post("Page.stopScreencast")
             self.casting = False
+            self._cast_at = None
+            self._snapshot = None
             self._acks.clear()
             self._latest = None
             return
 
-        cdp.send("Page.startScreencast", SCREENCAST)
+        session.post("Page.startScreencast", SCREENCAST)
         self.casting = True
-        self._snapshot(cdp)
+        self._cast_at = time.monotonic()
+        self._snapshot = (session.request("Page.captureScreenshot", SNAPSHOT), session.request("Page.getLayoutMetrics"))
 
-    def _snapshot(self, cdp: Any) -> None:
-        shot = cdp.send("Page.captureScreenshot", SNAPSHOT)
-        view = cdp.send("Page.getLayoutMetrics")["cssVisualViewport"]
-        self._latest = {
-            "data": shot["data"],
-            "url": self.page.url,
-            "width": view["clientWidth"],
-            "height": view["clientHeight"],
-        }
-        self._shown_at = 0.0
+    def take(self, events: list[dict[str, Any]]) -> None:
+        self._take_snapshot()
+        for event in events:
+            if event["method"] != "Page.screencastFrame":
+                continue
 
-    def _on_frame(self, event: dict[str, Any]) -> None:
+            frame = event["params"]
+            self._acks.append(frame["sessionId"])
+            meta = frame["metadata"]
+            self._framed({"data": frame["data"], "width": meta["deviceWidth"], "height": meta["deviceHeight"]})
+
+    def _take_snapshot(self) -> None:
+        session = self.attach_session()
+        if self._snapshot is None or not all(session.replied(message_id) for message_id in self._snapshot):
+            return
+
+        shot_id, metrics_id = self._snapshot
+        self._snapshot = None
+        shot, view = session.reply(shot_id), session.reply(metrics_id)["cssVisualViewport"]
+        if self._latest is None:
+            self._framed({"data": shot["data"], "width": view["clientWidth"], "height": view["clientHeight"]})
+
+    def _framed(self, picture: dict[str, Any]) -> None:
         self.framed_at = time.monotonic()
-        self._acks.append(event["sessionId"])
-        meta = event["metadata"]
-        self._latest = {
-            "data": event["data"],
-            "url": self.page.url,
-            "width": meta["deviceWidth"],
-            "height": meta["deviceHeight"],
-        }
+        self._cast_at = None
+        self._latest = {**picture, "url": self.url}
 
-    def flush(self, cdp: Any) -> None:
+    def locate(self, url: str) -> None:
+        if url == self.url:
+            return
+
+        self.url = url
+        if self._latest is not None:
+            self._latest["url"] = url
+        elif self._shown is not None:
+            self._latest = {**self._shown, "url": url}
+
+    def flush(self) -> None:
         if self._latest is None or time.monotonic() - self._shown_at < FRAME_INTERVAL_SECONDS:
             return
 
         self._publish(self._latest)
-        self._latest = None
+        self._shown, self._latest = self._latest, None
         self._shown_at = time.monotonic()
+        session = self.attach_session()
         while self._acks:
-            cdp.send("Page.screencastFrameAck", {"sessionId": self._acks.pop(0)})
+            session.post("Page.screencastFrameAck", {"sessionId": self._acks.pop(0)})
 
 
 def _number(event: dict[str, Any], key: str, kind: type = float) -> Any:
@@ -427,12 +471,12 @@ def _checked(event: dict[str, Any]) -> dict[str, Any]:
 def _apply(cdp: Any, event: dict[str, Any]) -> None:
     kind = event["type"]
     if kind == "mouse":
-        cdp.send(
+        cdp.post(
             "Input.dispatchMouseEvent",
             {**{k: v for k, v in event.items() if k not in ("type", "event")}, "type": event["event"]},
         )
     elif kind == "wheel":
-        cdp.send(
+        cdp.post(
             "Input.dispatchMouseEvent",
             {"type": "mouseWheel", "x": event["x"], "y": event["y"], "deltaX": event["dx"], "deltaY": event["dy"]},
         )
@@ -448,11 +492,11 @@ def _apply(cdp: Any, event: dict[str, Any]) -> None:
             params["text"] = params["unmodifiedText"] = event["text"]
         if event["commands"]:
             params["commands"] = event["commands"]
-        cdp.send("Input.dispatchKeyEvent", params)
+        cdp.post("Input.dispatchKeyEvent", params)
     elif kind == "text":
-        cdp.send("Input.insertText", {"text": event["text"]})
+        cdp.post("Input.insertText", {"text": event["text"]})
     elif kind in NAVIGATION:
-        cdp.send(*NAVIGATION[kind])
+        cdp.post(*NAVIGATION[kind])
 
 
 _screens: dict[Key, Screen] = {}

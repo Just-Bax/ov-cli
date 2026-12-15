@@ -285,7 +285,7 @@ def _write(alias: str, host: str, args: list[str], ctx: ToolContext) -> str:
     if not ctx.can_write():
         raise blocked
 
-    if ctx.browser.live:
+    if ctx.browser.ui_only:
         raise ToolError(UI_ONLY)
 
     command = f"ov -i {host} {_quoted(args)}"

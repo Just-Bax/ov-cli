@@ -125,7 +125,7 @@ class Pilot:
         held = self._running
         self._dialogs.answer(accept, text)
         if held is not None:
-            self._finish(held)
+            self._wait(held)
         self.call(lambda d: d.after_dialog())
 
     def _check(self) -> None:
@@ -134,13 +134,15 @@ class Pilot:
         if self._dialogs.open is not None:
             raise DialogOpen(self._dialogs.open)
 
-    def _finish(self, job: _Job) -> Any:
+    def _wait(self, job: _Job) -> None:
         deadline = time.monotonic() + CALL_TIMEOUT_SECONDS
         while not job.done.wait(CALL_POLL_SECONDS):
             self._check()
             if time.monotonic() > deadline:
                 raise BrowserError("The browser did not respond in time.")
 
+    def _finish(self, job: _Job) -> Any:
+        self._wait(job)
         if job.error is not None:
             raise job.error
         return job.result

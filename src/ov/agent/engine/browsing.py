@@ -73,6 +73,7 @@ class BrowserSlot:
         self._seen = ""
         self._user_actions: deque[str] = deque(maxlen=MAX_USER_ACTIONS)
         self._shown: dict[str, Any] | None = None
+        self._held = False
 
     def saw(self, page: str) -> None:
         with self._lock:
@@ -88,6 +89,15 @@ class BrowserSlot:
     def live(self) -> bool:
         with self._lock:
             return self._open is not None and self._open.pilot.alive
+
+    @property
+    def ui_only(self) -> bool:
+        with self._lock:
+            return self._held or (self._open is not None and self._open.pilot.alive)
+
+    def release(self) -> None:
+        with self._lock:
+            self._held = False
 
     def start(self, alias: str, base_url: str, cookies: dict[str, str]) -> Pilot:
         with self._lock:
@@ -192,7 +202,14 @@ class BrowserSlot:
         _stage.update(width=_clamp(width, MAX_WIDTH), height=_clamp(height, MAX_HEIGHT))
         self.pilot().resize(_stage["width"], _stage["height"])
 
+    def close_by_agent(self) -> None:
+        was_live = self.live
+        self.close()
+        with self._lock:
+            self._held = was_live
+
     def close(self) -> None:
+        self.release()
         current = self._take(None)
         if current is None:
             return

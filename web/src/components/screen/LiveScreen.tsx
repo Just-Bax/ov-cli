@@ -150,6 +150,7 @@ export function LiveScreen({
   const [phase, setPhase] = useState<Phase>('starting')
   const [focused, setFocused] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const keys = useRef<HTMLTextAreaElement>(null)
   const surface = useRef<HTMLImageElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -184,6 +185,10 @@ export function LiveScreen({
       setPhase('live')
       if (!paintRequest.current) paintRequest.current = requestAnimationFrame(paint)
     }
+
+    source.addEventListener('note', (e) => {
+      setNote((JSON.parse((e as MessageEvent<string>).data) as { note: string | null }).note)
+    })
 
     source.addEventListener('end', (e) => {
       setFailure((JSON.parse((e as MessageEvent<string>).data) as { error: string | null }).error)
@@ -434,11 +439,18 @@ export function LiveScreen({
           ) : null}
           {phase !== 'live' ? (
             <div className="text-muted absolute inset-0 flex flex-col items-center justify-center gap-3 text-[13px]">
-              {phase === 'starting' ? (
+              {phase === 'starting' && note ? (
+                <p className="max-w-[46ch] px-6 text-center">{note}</p>
+              ) : phase === 'starting' ? (
                 <Shimmer className="text-[14px] font-medium">{starting}</Shimmer>
               ) : frame ? null : (
                 (failure ?? 'The page is not shown here.')
               )}
+            </div>
+          ) : null}
+          {phase === 'live' && note ? (
+            <div className="pointer-events-none absolute top-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded-full bg-[#263238]/80 px-3 py-1 text-center text-[11.5px] text-white">
+              {note}
             </div>
           ) : null}
           {phase === 'live' && focusOnStart && !focused ? (

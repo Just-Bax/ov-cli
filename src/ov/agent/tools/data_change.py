@@ -253,7 +253,7 @@ def _confirm(ctx: ToolContext, grid: dict[str, Any]) -> None:
         _settle(ctx, grid, BLOCKED_STATE)
         raise ToolError(BLOCKED)
 
-    if ctx.browser.live:
+    if ctx.browser.ui_only:
         raise ToolError(UI_ONLY)
 
     question = f"Update {change['total']} {change['trackorType']} trackors on {grid['instance']}?"

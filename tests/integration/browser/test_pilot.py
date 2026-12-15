@@ -9,7 +9,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
+from ov.agent.api.screen import Screen
 from ov.agent.tools import browser
+from ov.browser.model import DialogOpen
 from ov.browser.pilot import BrowserError, Pilot, Target
 from ov.onevizion.login import browser_is_installed
 
@@ -215,20 +217,98 @@ def test_a_user_click_is_described_even_inside_a_frame():
     from playwright.sync_api import sync_playwright
 
     from ov.agent.api.screen import _clicked
+    from ov.browser.cdp import Session, pages
     from ov.onevizion.login import SCREEN_CHANNEL
 
     page_html = (
         "<div style='height:60px'>top</div><iframe srcdoc=\"<button aria-label='Save order'>Save</button>\"></iframe>"
     )
+    port = _free_port()
     with sync_playwright() as p:
-        chromium = p.chromium.launch(headless=True, channel=SCREEN_CHANNEL)
+        chromium = p.chromium.launch(headless=True, channel=SCREEN_CHANNEL, args=[f"--remote-debugging-port={port}"])
         try:
             page = chromium.new_page()
             page.set_content(page_html)
             page.frames[1].wait_for_selector("button")
-            cdp = page.context.new_cdp_session(page)
+            session = Session(next(t for t in pages(port) if t["url"] == "about:blank"))
 
-            assert _clicked(cdp, 30, 80) == 'clicked button "Save order"'
-            assert _clicked(cdp, 5, 5) == "clicked empty space at (5, 5)"
+            assert _clicked(session, 30, 80) == 'clicked button "Save order"'
+            assert _clicked(session, 5, 5) == "clicked empty space at (5, 5)"
+            session.close()
         finally:
             chromium.close()
+
+
+CONFIRM_PAGE = (
+    b"<html><body><button id='apply' onclick=\"if (confirm('Save the rule?')) document.title='saved'\">"
+    b"Apply</button></body></html>"
+)
+BUSY_SECONDS = 4
+BUSY_PAGE = (
+    b"<html><body><script>const start = Date.now(); while (Date.now() - start < 4000) {}</script>Report</body></html>"
+)
+ALERT_PAGE = b"<html><body><script>alert('Your session is about to expire')</script>Dashboard</body></html>"
+
+
+@pytest.fixture
+def watched(sites, monkeypatch) -> Iterator[tuple[Screen, Pilot]]:
+    from ov.agent.api import screen as module
+
+    monkeypatch.setattr(module, "NOTE_AFTER_SECONDS", 0.5)
+    instance, _ = sites
+    screen = module.open_screen(("test", instance.url), *SCREEN, False)
+    pilot = Pilot(instance.url, {}, screen.port, SCREEN, Owner(), boost=False)
+    screen.follow = lambda: pilot.active_target
+    try:
+        with screen.viewing():
+            yield screen, pilot
+    finally:
+        pilot.close()
+        module.close_screen(("test", instance.url), screen)
+
+
+def _until(check, seconds: float = WAIT_SECONDS) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if check():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def test_a_dialog_does_not_stop_the_screen(sites, watched):
+    instance, _ = sites
+    screen, pilot = watched
+    instance.pages["/alert"] = ALERT_PAGE
+
+    with pytest.raises(DialogOpen):
+        pilot.goto(f"{instance.url}/alert")
+    pilot.answer(True, "")
+
+    assert _until(lambda: screen.frame is not None and screen.frame["url"].endswith("/alert"))
+
+
+def test_a_busy_page_is_explained_on_the_screen_and_shown_once_it_is_free(sites, watched):
+    instance, _ = sites
+    screen, pilot = watched
+    instance.pages["/busy"] = BUSY_PAGE
+    threading.Thread(target=lambda: pilot.goto(f"{instance.url}/busy"), daemon=True).start()
+
+    assert _until(lambda: screen.note is not None)
+    assert _until(lambda: screen.frame is not None and screen.frame["url"].endswith("/busy"), BUSY_SECONDS * 2)
+    assert _until(lambda: screen.note is None)
+
+
+def test_accepting_a_confirm_after_the_click_gave_up_waiting_is_not_an_error(sites, pilot, monkeypatch):
+    monkeypatch.setattr("ov.browser.hands.CLICK_TIMEOUT_MS", 300)
+    instance, _ = sites
+    instance.pages["/rule"] = CONFIRM_PAGE
+    pilot.goto(f"{instance.url}/rule")
+    apply = Target(locator="#apply")
+
+    with pytest.raises(DialogOpen):
+        pilot.click(apply, pilot.aim(apply).point, "left", 1, [])
+    time.sleep(SETTLE_SECONDS)
+    pilot.answer(True, "")
+
+    assert pilot.where()[0] == "saved"

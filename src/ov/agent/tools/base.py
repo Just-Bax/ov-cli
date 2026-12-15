@@ -21,9 +21,10 @@ LABEL_CHARS = 200
 LABEL_CUT = "..."
 APPROVE = "Approve"
 UI_ONLY = (
-    "Not done: the browser is open, so changes happen in the UI the way a user makes them. Do this step in the "
-    "browser with the browser_ tools; ov, SQL and commands only read while it is open. If the UI cannot do it, "
-    "stop and tell the user."
+    "Not done: the user is working with you in the browser, so changes happen in the UI the way a user makes them. "
+    "Do this step in the browser with the browser_ tools; ov, SQL and commands only read. This holds even after you "
+    "close the browser, until the user writes again or closes it themselves. If the UI cannot do it, stop and tell "
+    "the user."
 )
 REJECT = "Reject"
 REJECTED_WITH_NOTE = "The user rejected this and said: {note}"

@@ -39,7 +39,7 @@ def pump(h: Handler, channel: queue.Queue[Any], emit: Callable[[Any], None]) -> 
 
 def stream_screen(h: Handler, screen: Screen) -> None:
     open_stream(h)
-    seen = -1
+    seen, noted = -1, None
     try:
         with screen.viewing():
             while not screen.closed:
@@ -48,6 +48,9 @@ def stream_screen(h: Handler, screen: Screen) -> None:
                     continue
                 seen = screen.seq
 
+                if screen.note != noted:
+                    noted = screen.note
+                    write_stream(h, f"event: note\ndata: {json.dumps({'note': noted})}\n\n")
                 if screen.frame is not None:
                     write_stream(h, f"data: {json.dumps(screen.frame)}\n\n")
 

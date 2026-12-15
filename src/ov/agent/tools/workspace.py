@@ -102,7 +102,7 @@ def _ws_run(args: dict[str, Any], ctx: ToolContext) -> str:
 
     folder = str(args.get("cwd") or "")
     timeout = int(args.get("timeout") or project.DEFAULT_TIMEOUT_SECONDS)
-    if ctx.full_access() and not ctx.browser.live:
+    if ctx.full_access() and not ctx.browser.ui_only:
         return clip(project.run(command, folder, timeout, ctx.cancel), ctx, "command output")
 
     cwd = project.resolve(folder)
@@ -112,7 +112,7 @@ def _ws_run(args: dict[str, Any], ctx: ToolContext) -> str:
     if verdict.effect != Effect.READ and not ctx.can_write():
         raise ToolError(COMMAND_OFF.format(reason=verdict.reason))
 
-    if verdict.effect != Effect.READ and ctx.browser.live:
+    if verdict.effect != Effect.READ and ctx.browser.ui_only:
         raise ToolError(UI_ONLY)
 
     asks_first = verdict.effect != Effect.READ and not ctx.auto_approves()

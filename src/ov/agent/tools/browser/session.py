@@ -93,8 +93,8 @@ def _run(args: dict[str, Any], ctx: ToolContext) -> str:
 
 
 def _close(_: dict[str, Any], ctx: ToolContext) -> str:
-    ctx.browser.close()
-    return "Closed the browser."
+    ctx.browser.close_by_agent()
+    return "Closed the browser. Changes still go through the UI until the user writes again."
 
 
 def _widget_page(name: str, ctx: ToolContext) -> str:
@@ -157,7 +157,8 @@ RUN = Tool(
 
 CLOSE = Tool(
     "browser_close",
-    "Close the browser when the user is done with it.",
+    "Close the browser when the user is done with it. It does not unlock ov, SQL or import changes: those stay "
+    "blocked until the user writes again, so never close it to do a change another way.",
     {},
     [],
     lambda _: "Closing the browser",

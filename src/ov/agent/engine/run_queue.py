@@ -233,6 +233,7 @@ class QueueMixin:
         }
 
     def _push_turn(self, turn_id: str, content: Any) -> None:
+        self.browser.release()
         self.turns[turn_id] = len(self.messages)
         self.messages.append({"role": "user", "content": stamped(content)})
         self.persist()

@@ -31,6 +31,7 @@ dependencies = [
     "typing-extensions>=4.5",
     "tzdata>=2024.1",
     "rich-argparse>=1.7",
+    "websockets>=14",
 ]
 
 [project.optional-dependencies]

@@ -23,6 +23,7 @@ def is_title_prompt(system: str) -> bool:
 
 class ClosedBrowser:
     live = False
+    ui_only = False
 
 
 class FakeContext:

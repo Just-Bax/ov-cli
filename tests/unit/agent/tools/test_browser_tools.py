@@ -7,7 +7,7 @@ from helpers.agent import FakeContext, wait_for
 
 from ov.agent.engine.browsing import BrowserSlot
 from ov.agent.engine.guard import Effect, Verdict
-from ov.agent.instances.ovproc import find_instance
+from ov.agent.instances.ovproc import OvResult, find_instance
 from ov.agent.storage import db
 from ov.agent.tools import browser, tool_named
 from ov.agent.tools.base import ToolError
@@ -103,6 +103,7 @@ class FakePilot:
 
 class FakeSlot:
     live = True
+    ui_only = True
 
     def __init__(self, pilot: FakePilot) -> None:
         self._pilot = pilot
@@ -259,7 +260,7 @@ def test_ov_changes_wait_for_the_ui_while_the_browser_is_open(tmp_path):
     from ov.agent.tools.onevizion import _write
 
     ctx = BrowserContext(tmp_path, write=True)
-    with pytest.raises(ToolError, match="the browser is open"):
+    with pytest.raises(ToolError, match="working with you in the browser"):
         _write("acme", "acme.onevizion.com", ["request", "PUT", "/v3/trackors/1"], ctx)
     assert ctx.asked == []
 
@@ -316,6 +317,72 @@ def test_a_browser_that_dies_is_reported_closed_once():
     closed = {"open": False, "dialog": None, "tabs": [], "error": "The browser stopped: crashed"}
     assert events == [{"type": "browser", "browser": closed}]
     assert not slot.live
+
+
+class _LivePilot:
+    alive = True
+
+    def close(self):
+        self.alive = False
+
+
+class _StoppedScreen:
+    def stop(self):
+        pass
+
+
+def _opened_slot() -> BrowserSlot:
+    from ov.agent.engine.browsing import _Open
+
+    slot = BrowserSlot("r1", lambda _: None)
+    slot._open = _Open("acme", _LivePilot(), _StoppedScreen())
+    return slot
+
+
+def test_the_agent_closing_the_browser_does_not_unlock_changes_another_way(logged_in, tmp_path, monkeypatch):
+    from ov.agent.tools.onevizion import run_ov_tool
+
+    monkeypatch.setattr("ov.agent.tools.onevizion.run_ov", lambda args, read_only=True, **_: OvResult(7, "", "blocked"))
+    ctx = FakeContext(tmp_path, write=True)
+    ctx.browser = _opened_slot()
+
+    tool_named("browser_close").handler({}, ctx)
+
+    assert not ctx.browser.live and ctx.browser.ui_only
+    with pytest.raises(ToolError, match="even after you close the browser"):
+        run_ov_tool(["request", "PUT", "/v3/trackors/1"], "acme", ctx)
+    ctx.browser.release()
+    assert not ctx.browser.ui_only
+
+
+def test_the_user_closing_the_browser_unlocks_changes():
+    slot = _opened_slot()
+    slot.close_by_agent()
+    slot._open = _opened_slot()._open
+
+    slot.close()
+
+    assert not slot.ui_only
+
+
+def test_a_new_user_message_unlocks_changes(logged_in, monkeypatch):
+    from helpers.agent import new_message_id, wait_done
+
+    from ov.agent.engine.run_manager import runs
+    from ov.agent.integrations.copilot import StreamResult
+
+    monkeypatch.setattr(
+        "ov.agent.integrations.copilot.stream_chat", lambda *a, cancel, on_text, **_: StreamResult(text="ok")
+    )
+    monkeypatch.setattr("ov.agent.integrations.copilot.supports_vision", lambda _: True)
+    run = runs.create({"access": "ask", "prompt": "hi", "instance": "acme"}, "copilot", "test-model")
+    wait_done(run)
+    run.browser._held = True
+
+    run.follow_up(new_message_id(), "now do it through the API", [], steer=False)
+    wait_done(run)
+
+    assert not run.browser.ui_only
 
 
 def test_a_dialog_the_page_opens_is_reported_not_raised(tmp_path):

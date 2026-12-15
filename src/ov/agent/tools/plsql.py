@@ -72,7 +72,7 @@ def _plsql(args: dict[str, Any], ctx: ToolContext) -> str:
     if not ctx.can_write():
         raise ToolError(BLOCKED)
 
-    if ctx.browser.live:
+    if ctx.browser.ui_only:
         raise ToolError(UI_ONLY)
 
     signed_in = alias_for(target_instance(args.get("instance"), ctx), ctx)

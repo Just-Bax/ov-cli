@@ -72,7 +72,7 @@ def _check_write(name: str, arguments: dict[str, Any], alias: str, ctx: ToolCont
 
     if not ctx.can_write():
         raise ToolError(BLOCKED)
-    if ctx.browser.live:
+    if ctx.browser.ui_only:
         raise ToolError(UI_ONLY)
     if not approved(ctx, f"Run the MCP tool {name} on {alias}?", json.dumps(arguments, indent=2)):
         raise ToolError("The user rejected this change. Do not retry it.")
