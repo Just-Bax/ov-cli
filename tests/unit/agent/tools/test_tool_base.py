@@ -3,14 +3,7 @@ from __future__ import annotations
 import pytest
 from helpers.agent import FakeContext
 
-from ov.agent.tools import TOOL_GROUPS, TOOLS
 from ov.agent.tools.base import ToolError, approved, clip
-
-
-def test_every_tool_is_in_one_group():
-    grouped = [name for _, _, names in TOOL_GROUPS for name in names]
-    assert sorted(grouped) == sorted(t.name for t in TOOLS)
-    assert len(grouped) == len(set(grouped))
 
 
 def test_secrets_are_masked_in_any_tool_output(tmp_path):

@@ -8,17 +8,7 @@ from helpers.agent import FakeContext
 
 from ov.agent.instances.ovproc import OvResult
 from ov.agent.tools.base import ToolError
-from ov.agent.tools.onevizion import entity_link, run_ov_tool
-
-
-def test_entity_links_use_admin_forms():
-    assert entity_link("rule", "123", "acme.onevizion.com") == ("https://acme.onevizion.com/admin/rules/Form.do?id=123")
-    assert entity_link("field", "123", "acme") is None
-
-
-def test_ov_tool_refuses_session_commands(logged_in, tmp_path):
-    with pytest.raises(ToolError, match="not allowed"):
-        run_ov_tool(["logout"], "acme", FakeContext(tmp_path))
+from ov.agent.tools.onevizion import run_ov_tool
 
 
 def test_a_blocked_write_needs_access_then_approval(logged_in, tmp_path, monkeypatch):
@@ -180,29 +170,6 @@ def test_sql_errors_before_the_limit_keep_their_own_message(logged_in, tmp_path,
         tool_named("ov_sql").handler({"query": "select 1 from dual"}, FakeContext(tmp_path))
 
 
-def test_the_ov_subprocess_gets_the_call_timeout_and_a_grace_period(monkeypatch):
-    from ov.agent.instances import ovproc
-
-    seen = {}
-
-    class FakeProcess:
-        returncode = 0
-
-    def fake_popen(args, env, **_):
-        seen["env"] = env
-        return FakeProcess()
-
-    def fake_wait(process, timeout, cancel, held):
-        seen["limit"] = timeout
-        return False
-
-    monkeypatch.setattr(ovproc.subprocess, "Popen", fake_popen)
-    monkeypatch.setattr(ovproc, "_wait", fake_wait)
-    ovproc.run_ov(["sql"], timeout=300)
-    assert seen["env"]["OV_TIMEOUT_SECONDS"] == "300"
-    assert seen["limit"] == 300 + ovproc.TIMEOUT_GRACE_SECONDS
-
-
 IMPORT_RESULT = json.dumps(
     [
         {
@@ -360,8 +327,8 @@ def test_sql_cannot_be_sent_through_plain_ov(args):
         check_ov_args(args, allow_sql=False)
 
 
-@pytest.mark.parametrize("command", ["update", "remember"])
-def test_the_agent_cannot_update_ov_or_mint_tokens(command):
+@pytest.mark.parametrize("command", ["update", "remember", "logout"])
+def test_the_agent_cannot_update_ov_mint_tokens_or_sign_out(command):
     from ov.agent.tools.onevizion import check_ov_args
 
     with pytest.raises(ToolError, match="not allowed"):

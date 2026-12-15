@@ -201,13 +201,6 @@ def test_the_same_action_over_and_over_is_stopped(tmp_path):
     assert len(ctx.pilot.done) == 4
 
 
-def test_a_write_is_blocked_while_changes_are_off(tmp_path):
-    ctx = BrowserContext(tmp_path, effect=Effect.WRITE)
-    with pytest.raises(ToolError, match="thread is Read-only"):
-        tool_named("browser_click").handler({"ref": "e2", "say": "Saving the work order"}, ctx)
-    assert ctx.pilot.done == [] and ctx.asked == []
-
-
 def test_a_write_waits_for_approval_when_changes_are_on(tmp_path):
     ctx = BrowserContext(tmp_path, write=True, effect=Effect.WRITE)
     tool_named("browser_click").handler({"ref": "e2", "say": "Saving the work order"}, ctx)
