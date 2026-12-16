@@ -25,6 +25,7 @@ def register(subparsers: argparse._SubParsersAction, common: argparse.ArgumentPa
         action="store_true",
         help="offer Full access: threads set to it make every change without asking",
     )
+    agent.add_argument("--allow-plsql", action="store_true", help=argparse.SUPPRESS)
     agent.set_defaults(func=cmd_agent)
 
 
