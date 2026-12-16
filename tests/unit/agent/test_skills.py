@@ -7,8 +7,9 @@ from ov.agent import skills
 
 def test_bundled_skills_are_read_only_and_clone_into_custom_ones():
     names = [s["name"] for s in skills.list_skills()]
-    assert names[:12] == [
+    assert names[:13] == [
         "working-style",
+        "writing-for-people",
         "onevizion-basics",
         "ov-cli",
         "workspace",
@@ -54,7 +55,7 @@ def test_skills_are_read_on_demand(logged_in):
 
     skill = tool_named("skill_read")
     assert skill.handler({"name": "ov-cli"}, None).startswith("# OV CLI\n\n")
-    with pytest.raises(ToolError, match="Skills: working-style, onevizion-basics"):
+    with pytest.raises(ToolError, match="Skills: working-style, writing-for-people, onevizion-basics"):
         skill.handler({"name": "datadog"}, None)
 
 

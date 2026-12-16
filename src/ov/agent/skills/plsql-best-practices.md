@@ -21,7 +21,7 @@ Check a signature on the instance before using it (`select text from all_source 
 
 ## Name objects, do not hard-code ids
 
-Use the ID package: `id.<trackor_type>.tt`, `id.<trackor_type>.cf.<field>`, `id.<trackor_type>.rel.<child_type>`, `id.<parent>.rt.<child>` (relation type), `id.<trackor_type>.class.<class>`, `id.vtable.<vtable>`, `id.vt.<vtable>.<value>`, `id.wp_template.<template>`, `id.wp.<template>.tord_<n>` (template task), `id.wp.datepair.<abbr>`, `id.imp.<import>`, `id.rpt.<report>` (lowercase, spaces as underscores; in plain SQL `id.get('id.site.tt')`). It survives renumbering and copies between instances. Look the reference up on the instance rather than building it from a name by hand. Object references are already numbers: use `id.site.tt` directly, never select it into a variable first. When an id must stay literal, put it in a named constant with the object's name next to it.
+Use the ID package: `id.<trackor_type>.tt`, `id.<trackor_type>.cf.<field>`, `id.<trackor_type>.rel.<child_type>`, `id.<parent>.rt.<child>` (relation type), `id.<trackor_type>.class.<class>`, `id.vtable.<vtable>`, `id.vt.<vtable>.<value>`, `id.wp_template.<template>`, `id.wp.<template>.tord_<n>` (template task), `id.wp.datepair.<abbr>`, `id.imp.<import>`, `id.rpt.<report>` (lowercase, spaces as underscores; in plain SQL `id.get('id.site.tt')`). It survives renumbering and copies between instances. Look the reference up on the instance rather than building it from a name by hand. Object references are already numbers: use `id.site.tt` directly where it is needed, never select it into a variable or copy it into a constant first. When an id must stay literal, put it in a named constant with the object's name next to it.
 
 A field whose name is not a valid Oracle identifier has no object reference; only then use the name-based functions (`util.GetValStr(:pk, 'FIELD')`).
 
@@ -36,7 +36,8 @@ A field whose name is not a valid Oracle identifier has no object reference; onl
 - DBMS_OUTPUT goes nowhere when a rule runs. Show a message with `util.setMessage(text)`; stop with `util.RaiseError`.
 - Text users see comes from labels: `util.RaiseError(pkg_label.format(label_id, pkg_label.list_label_params('id' => v_id)))`.
 - Never call `pkg_sec.set_cu` or `pkg_sec.set_pid`, even when asked: they act as another user or reach another tenant's data. If it is truly needed, the user adds it by hand.
-- Initialize constants and `pkg_sec.get_pid` / `get_cu` in DECLARE; read business data (util.GetVal..., queries) in BEGIN.
+- Initialize constants and `pkg_sec.get_pid` / `get_cu` in DECLARE; read business data (util.GetVal..., queries) in BEGIN. Constants hold true literal values only (a limit, a fixed text, an id that has no object reference).
+- A rule that changes what triggers it can fire itself again. Guard it with a flag instead of changing its logic: `util.SetFlag('NAME')` before the change, `util.IsFlagSet('NAME') = 1` to return early, `util.ClearFlag('NAME')` after it, and also in an exception handler that re-raises.
 
 ## DB packages
 
@@ -64,4 +65,8 @@ A script the user runs themselves follows the same rules and starts with a switc
 - 4 spaces, no tabs; one parameter per line with the first on a new line; one statement per line; spaces around operators.
 - No redundant brackets (`if x = 1 and y = 2 then`); long conditions one per line, aligned.
 - Prefer cursor FOR loops (`for rec in (select ...) loop`) over open/fetch/close; do not EXIT or RETURN out of FOR or WHILE loops.
-- No comments unless the user asks for them: clear names say what the code does.
+- No comments unless the user asks for them, not even headers or /** */ blocks: clear names say what the code does.
+- No unused variables or parameters, and no NVL, fallback, exception handler or extra check nobody asked for.
+- Lists of values: `tableofchar` and `tableofnum` with `member of` or `table()`, not `sys.odcivarchar2list` or `sys.odcinumberlist`.
+- Batch scripts and purges limit by row count, not by elapsed time, and never sleep.
+- Code you reuse or copy keeps its logic but is laid out to these rules, and its unused variables are dropped.

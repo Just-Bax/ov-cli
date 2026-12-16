@@ -11,6 +11,7 @@ BUILTIN_DIR = Path(__file__).parent
 
 ORDER = (
     "working-style",
+    "writing-for-people",
     "onevizion-basics",
     "ov-cli",
     "workspace",

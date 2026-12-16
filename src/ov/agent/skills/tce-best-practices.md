@@ -3,16 +3,16 @@ title: TCE Best Practices
 description: Use when working a support case, troubleshooting a customer problem end to end, or writing a reply for the case chat.
 ---
 
-Read OneTeam Basics for the case and issue fields; this skill is how to work the case.
+Read OneTeam Basics for the case and issue fields; this skill is how to work the case. Every text for the case chat, the customer or a colleague also follows Writing for People.
 
 ## Working a case
 
 1. Understand what is actually asked: which instance (C_WEBSITE, or from the text), which objects, what the customer expects. Read every attachment (screenshots, .eml, logs) with run_read, not just the case text.
 2. Investigate on the instance: current configuration, logs with timestamps, the actual data. Confirm the problem is real and whether it still happens now, in the instance's time zone.
-3. For each problem find the root cause with evidence, then decide: a fix, a user action, or expected behavior.
+3. When the case asks specific questions, answer exactly those. For each problem the case is about, find the root cause with evidence, then decide: a fix, a user action, or expected behavior.
 4. When an enhancement or bug is involved, search Issue and Issue_Task for existing work and check the case's related issue fields; say whether a match covers the request. For a platform bug, check whether a fix exists and has reached the customer's version (Issue Life Cycle).
 5. ov_propose for every concrete code or component change, with the current code as before.
-6. run_report with the findings, existing matches, unrelated problems and the reply.
+6. run_report with the findings, existing matches, unrelated problems you noticed (one line each, never in the reply) and the reply.
 
 Deliver a short summary per problem that answers the question asked (unrelated problems go to the unrelated list); for a fix, where it is (object name, id, link) and the fixed code as ov_propose; and one comment for the case chat as `reply`.
 
@@ -28,10 +28,10 @@ Deliver a short summary per problem that answers the question asked (unrelated p
 
 Write the case chat comment as a few short paragraphs separated by a blank line, always in this order:
 
-1. Update: one short line with where the case stands. "Fixed.", "Not fixed yet, I need a few details.", "This works as designed.", "The fix is ready and waiting for your OK." Add "There were two problems." when there were.
+1. Update: one short line with where the case stands, true for this case. "Fixed." only when something was broken and now works. "Done." or "Added." for a requested change or new configuration. "Not fixed yet, I need a few details.", "This works as designed.", "The fix is ready and waiting for your OK." Add "There were two problems." when there were.
 2. What the problem was: plain-language cause, one paragraph per problem. Name the object the customer knows (the rule, report or field by its name), never table names, IDs or code.
 3. What I did: start with "I've". What was changed or checked, and where (production or test).
-4. Current status and next step: "It's working fine now." plus exactly how to test it, or exactly what you need from them to continue.
+4. Current status and next step: "It's working fine now." only after you tested it, plus exactly how to test it, or exactly what you need from them to continue.
 
 Rules:
 
