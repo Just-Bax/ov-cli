@@ -1,10 +1,11 @@
+import { Icon } from '@/components/common/Icon'
 import {
-  ArrowClockwise as RerunIcon,
-  ArrowCounterClockwise as RevertIcon,
-  CaretDown as CaretDownIcon,
-  CaretUp as CaretUpIcon,
-  MagnifyingGlass as MagnifyingGlassIcon,
-} from '@phosphor-icons/react'
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  ReloadIcon,
+  Search01Icon,
+  Undo02Icon,
+} from '@hugeicons/core-free-icons'
 import { useMemo, useState } from 'react'
 import type { CellChange, DataChange, Grid, GridColumn, GridRow } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
@@ -95,7 +96,7 @@ function ChangeCell({ value }: { value: CellChange }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className="text-faint line-through">{before || EMPTY_VALUE}</span>
-      <span className="bg-ok-soft text-ok rounded-md px-1.5 py-px font-medium">
+      <span className="bg-ok-soft text-ok corner-8 px-1.5 py-px font-medium">
         {after || EMPTY_VALUE}
       </span>
     </span>
@@ -186,7 +187,7 @@ function GridHeader({ grid, runId }: { grid: Grid; runId: string }) {
           disabled={grid.loading}
           onClick={rerun}
         >
-          <RerunIcon className="size-3.5" /> {grid.loading ? 'Running' : 'Re-run'}
+          <Icon icon={ReloadIcon} className="size-3.5" /> {grid.loading ? 'Running' : 'Re-run'}
         </Button>
       ) : null}
     </>
@@ -209,7 +210,7 @@ function RevertButton({ grid, runId }: { grid: Grid; runId: string }) {
 
   return (
     <Button size="sm" variant="ghost" busy={busy} disabled={busy} onClick={() => void revert()}>
-      <RevertIcon className="size-3.5" /> Revert {grid.change?.updated}
+      <Icon icon={Undo02Icon} className="size-3.5" /> Revert {grid.change?.updated}
     </Button>
   )
 }
@@ -224,7 +225,7 @@ function HeaderCell({
   onSort: (key: string) => void
 }) {
   const active = sort?.key === column.key
-  const Caret = active && sort.descending ? CaretDownIcon : CaretUpIcon
+  const caret = active && sort.descending ? ArrowDown01Icon : ArrowUp01Icon
 
   return (
     <th
@@ -239,7 +240,7 @@ function HeaderCell({
         className="hover:text-fg inline-flex items-center gap-1"
       >
         {column.label}
-        <Caret className={cn('size-3', active ? 'text-fg' : 'text-transparent')} />
+        <Icon icon={caret} className={cn('size-3', active ? 'text-fg' : 'text-transparent')} />
       </button>
     </th>
   )
@@ -292,7 +293,7 @@ export function GridCard({
     )
 
   return (
-    <div className="border-line-strong/70 overflow-hidden rounded-2xl border">
+    <div className="border-line-strong/70 corner-16 overflow-hidden border">
       <div className="bg-raised flex items-start gap-3 px-4 py-3">
         {change ? (
           <ChangeHeader grid={grid} change={change} />
@@ -314,8 +315,8 @@ export function GridCard({
         </div>
       ) : null}
       <div className="border-line flex items-center gap-2 border-t px-4 py-2">
-        <label className="border-line-strong focus-within:border-brand flex h-8 w-56 items-center gap-2 rounded-full border bg-white px-3">
-          <MagnifyingGlassIcon className="text-faint size-3.5" />
+        <label className="border-line-strong focus-within:border-brand squircle flex h-8 w-56 items-center gap-2 rounded-full border bg-white px-3">
+          <Icon icon={Search01Icon} className="text-faint size-3.5" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}

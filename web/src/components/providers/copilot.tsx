@@ -1,7 +1,5 @@
-import {
-  SignOut as ArrowRightStartOnRectangleIcon,
-  ArrowsClockwise as ArrowPathIcon,
-} from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { Logout01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import type { CopilotUser, ProviderAccount } from '@shared/types.ts'
 import { useSkeleton } from '@/components/common/skeletons'
 import { reportError } from '@/components/common/Toasts'
@@ -44,7 +42,7 @@ function CopilotUsage() {
       }
       action={
         <IconButton label="Refresh" busy={loading} disabled={loading} onClick={reload}>
-          <ArrowPathIcon className="size-4" />
+          <Icon icon={RefreshIcon} className="size-4" />
         </IconButton>
       }
     >
@@ -75,7 +73,7 @@ function SignOut({ account, onChange }: { account: ProviderAccount; onChange: ()
 
   return (
     <Button size="sm" variant="danger" onClick={() => void signOut().catch(reportError)}>
-      <ArrowRightStartOnRectangleIcon className="size-3.5" /> Sign out
+      <Icon icon={Logout01Icon} className="size-3.5" /> Sign out
     </Button>
   )
 }

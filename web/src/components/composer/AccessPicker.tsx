@@ -1,11 +1,11 @@
+import { Icon, type IconShape } from '@/components/common/Icon'
 import {
-  CaretDown as ChevronDownIcon,
-  Eye as EyeIcon,
-  type Icon,
-  Lightning as LightningIcon,
-  LockOpen as LockOpenIcon,
-  ShieldCheck as ShieldCheckIcon,
-} from '@phosphor-icons/react'
+  ArrowDown01Icon,
+  ShieldCheckIcon,
+  SquareUnlock02Icon,
+  ViewIcon,
+  ZapIcon,
+} from '@hugeicons/core-free-icons'
 import type { Access } from '@shared/types.ts'
 import { useEffect, useRef, useState } from 'react'
 import { dialog } from '@/components/common/Dialog'
@@ -17,7 +17,7 @@ interface Mode {
   value: Access
   label: string
   about: string
-  icon: Icon
+  icon: IconShape
   tone: string
   bar: string
 }
@@ -29,7 +29,7 @@ export const ACCESS_MODES: Mode[] = [
     value: 'read',
     label: 'Read-only',
     about: 'Reads and proposes. Changes nothing.',
-    icon: EyeIcon,
+    icon: ViewIcon,
     tone: 'text-ok',
     bar: 'bg-ok',
   },
@@ -45,7 +45,7 @@ export const ACCESS_MODES: Mode[] = [
     value: 'auto',
     label: 'Auto',
     about: 'Asks only before risky changes.',
-    icon: LightningIcon,
+    icon: ZapIcon,
     tone: 'text-warn',
     bar: 'bg-warn',
   },
@@ -53,7 +53,7 @@ export const ACCESS_MODES: Mode[] = [
     value: 'full',
     label: 'Full access',
     about: 'Never asks. Every change runs.',
-    icon: LockOpenIcon,
+    icon: SquareUnlock02Icon,
     tone: 'text-danger',
     bar: 'bg-danger',
   },
@@ -166,7 +166,7 @@ export function AccessPicker({
         onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
         title={current.about}
         className={cn(
-          'inline-flex h-8 items-center gap-2 rounded-full border bg-white px-3 text-[12px] font-medium whitespace-nowrap transition-colors outline-none',
+          'squircle inline-flex h-8 items-center gap-2 rounded-full border bg-white px-3 text-[12px] font-medium whitespace-nowrap transition-colors outline-none',
           local === 'full'
             ? 'border-danger/45 text-danger hover:bg-danger-soft/40'
             : 'border-line-strong text-text hover:bg-raised',
@@ -175,7 +175,8 @@ export function AccessPicker({
       >
         <AccessMeter value={local} />
         {current.label}
-        <ChevronDownIcon
+        <Icon
+          icon={ArrowDown01Icon}
           className={cn('size-3 opacity-60 transition-transform', open && 'rotate-180')}
         />
       </button>
@@ -183,7 +184,7 @@ export function AccessPicker({
         <div
           ref={menuRef}
           role="menu"
-          className="border-line-strong/70 animate-pop absolute bottom-full left-0 z-[200] mb-2 w-[340px] rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
+          className="border-line-strong/70 animate-pop corner-16 absolute bottom-full left-0 z-[200] mb-2 w-[340px] border bg-white p-1.5 shadow-[var(--shadow-large)]"
         >
           {offered.map((m) => {
             const on = m.value === local
@@ -196,15 +197,16 @@ export function AccessPicker({
                 aria-checked={on}
                 onClick={() => void pick(m.value)}
                 className={cn(
-                  'hover:bg-raised grid w-full grid-cols-[18px_1fr_auto] items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors',
+                  'hover:bg-raised corner-12 grid w-full grid-cols-[18px_1fr_auto] items-center gap-2.5 px-2.5 py-2 text-left transition-colors',
                   on &&
                     (m.value === 'full'
                       ? 'shadow-[inset_0_0_0_1.5px_var(--color-danger)]'
                       : 'shadow-[inset_0_0_0_1.5px_var(--color-brand)]'),
                 )}
               >
-                <m.icon
-                  weight="bold"
+                <Icon
+                  icon={m.icon}
+                  strokeWidth={2}
                   className={cn('size-4', m.value === 'full' ? 'text-danger' : 'text-text')}
                 />
                 <span className="min-w-0">

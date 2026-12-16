@@ -194,14 +194,14 @@ export function DatabaseTile({ ctx, className }: { ctx: Context; className?: str
                     >
                       <span className="text-fg truncate text-[13px] font-medium">{d.id}</span>
                       {d.engine ? (
-                        <span className="text-brand-strong bg-brand-soft rounded-full px-1.5 py-px text-[10.5px] font-medium">
+                        <span className="text-brand-strong bg-brand-soft squircle rounded-full px-1.5 py-px text-[10.5px] font-medium">
                           {d.engine}
                         </span>
                       ) : null}
                       {d.shared ? (
                         <span
                           title="Other instances use this database too, so its load is not only this instance's"
-                          className="bg-raised text-muted rounded-full px-1.5 py-px text-[10.5px] font-medium"
+                          className="bg-raised text-muted squircle rounded-full px-1.5 py-px text-[10.5px] font-medium"
                         >
                           shared
                         </span>

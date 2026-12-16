@@ -1,4 +1,5 @@
-import { Warning as ExclamationTriangleIcon } from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { Alert02Icon } from '@hugeicons/core-free-icons'
 import type { MaintenanceItem } from '@shared/types.ts'
 import { useSkeleton } from '@/components/common/skeletons'
 import { Skeleton } from '@/components/common/ui'
@@ -75,8 +76,8 @@ function StaleNote({ ctx, stoppedAt }: { ctx: Context; stoppedAt: number }) {
   const cause = likelyCause(ready(ctx.slots.maintenance)?.items ?? [], stoppedAt)
 
   return (
-    <div className="bg-warn-soft text-text flex items-start gap-2 rounded-2xl px-3.5 py-2.5 text-[12px]">
-      <ExclamationTriangleIcon className="text-warn mt-0.5 size-3.5 shrink-0" />
+    <div className="bg-warn-soft text-text corner-16 flex items-start gap-2 px-3.5 py-2.5 text-[12px]">
+      <Icon icon={Alert02Icon} className="text-warn mt-0.5 size-3.5 shrink-0" />
       <span>
         No APM data since {whenOf(stoppedAt)}.
         {cause
@@ -111,10 +112,10 @@ export function PerformanceTile({ ctx, className }: { ctx: Context; className?: 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-[58px] rounded-2xl" />
+              <Skeleton key={i} className="corner-16 h-[58px]" />
             ))}
           </div>
-          <Skeleton className="h-[230px] w-full rounded-2xl" />
+          <Skeleton className="corner-16 h-[230px] w-full" />
         </div>
       ) : (
         <Body slot={slots.traffic}>

@@ -1,7 +1,5 @@
-import {
-  ArrowSquareOut as ArrowTopRightOnSquareIcon,
-  Sparkle as SparklesIcon,
-} from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { LinkSquare02Icon, SparklesIcon } from '@hugeicons/core-free-icons'
 import type { GraphNode } from '@shared/types.ts'
 import { FORMS, TYPES } from '@/components/map/meta'
 import { Button } from '@/components/common/ui'
@@ -27,7 +25,7 @@ export function ObjectActions({
   return (
     <div className="flex items-center gap-1.5">
       <Button size="sm" variant="primary" className="min-w-0 flex-1" onClick={ask}>
-        <SparklesIcon className="size-3.5" /> Ask the agent
+        <Icon icon={SparklesIcon} className="size-3.5" /> Ask the agent
       </Button>
       <a
         href={`https://${host}${FORMS[node.type]}${node.ref}`}
@@ -35,9 +33,9 @@ export function ObjectActions({
         rel="noreferrer"
         title="Open in OneVizion"
         aria-label="Open in OneVizion"
-        className={`text-muted inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors ${ICON_BUTTON}`}
+        className={`text-muted squircle inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors ${ICON_BUTTON}`}
       >
-        <ArrowTopRightOnSquareIcon className="size-4" />
+        <Icon icon={LinkSquare02Icon} className="size-4" />
       </a>
     </div>
   )

@@ -1,15 +1,16 @@
 import {
-  Alarm as AlarmIcon,
-  Bell as BellIcon,
-  BellZ as SnoozedIcon,
-  Check as CheckIcon,
-  CircleNotch as SpinnerIcon,
-  WarningCircle as WarningCircleIcon,
-} from '@phosphor-icons/react'
+  AlarmClockIcon,
+  AlertCircleIcon,
+  Loading03Icon,
+  Notification01Icon,
+  NotificationSnooze01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons'
 import { useEffect, useRef } from 'react'
 import type { Attention, RunSummary } from '@shared/types.ts'
 import { EditableTitle } from '@/components/common/EditableTitle'
-import { type Icon, PulseDot } from '@/components/common/ui'
+import { Icon, type IconShape } from '@/components/common/Icon'
+import { PulseDot } from '@/components/common/ui'
 import { RunMenu } from '@/components/run/RunMenu'
 import { RUN_STATUS, StatusIcon } from '@/components/run/RunStatus'
 import { api } from '@/lib/api'
@@ -26,19 +27,19 @@ const HOVER_PREFETCH_MS = 150
 const INITIALS_CHARS = 2
 const ROW_INSET = 'pr-[11px] pl-[11px]'
 
-type Signal = { label: string; icon: Icon; tone: string }
+type Signal = { label: string; icon: IconShape; tone: string }
 
 const WORKING_SIGNAL: Signal = {
   label: 'Working',
-  icon: SpinnerIcon,
+  icon: Loading03Icon,
   tone: 'text-brand animate-spin',
 }
-const NEEDS_YOU: Signal = { label: 'Needs you', icon: BellIcon, tone: 'text-warn' }
-const SNOOZED: Signal = { label: 'Snoozed', icon: SnoozedIcon, tone: 'text-brand' }
+const NEEDS_YOU: Signal = { label: 'Needs you', icon: Notification01Icon, tone: 'text-warn' }
+const SNOOZED: Signal = { label: 'Snoozed', icon: NotificationSnooze01Icon, tone: 'text-brand' }
 const ATTENTION: Record<Attention, Signal> = {
-  woke: { label: 'Woke', icon: AlarmIcon, tone: 'text-woke' },
-  done: { label: 'Done', icon: CheckIcon, tone: 'text-ok' },
-  failed: { label: 'Failed', icon: WarningCircleIcon, tone: 'text-danger' },
+  woke: { label: 'Woke', icon: AlarmClockIcon, tone: 'text-woke' },
+  done: { label: 'Done', icon: Tick02Icon, tone: 'text-ok' },
+  failed: { label: 'Failed', icon: AlertCircleIcon, tone: 'text-danger' },
 }
 
 function runSignal(run: RunSummary, open: boolean): Signal | undefined {
@@ -65,12 +66,9 @@ function RunSignal({ run, open }: { run: RunSummary; open: boolean }) {
   }
 
   return (
-    <signal.icon
-      weight="bold"
-      role="img"
-      aria-label={signal.label}
-      className={cn('size-3.5', signal.tone)}
-    />
+    <span role="img" aria-label={signal.label} className="inline-flex">
+      <Icon icon={signal.icon} strokeWidth={2} className={cn('size-3.5', signal.tone)} />
+    </span>
   )
 }
 
@@ -114,7 +112,7 @@ export function RunItem({
       style={reveal?.style}
       className={cn(
         reveal?.className,
-        'group/run relative flex h-9 cursor-pointer items-center gap-1.5 rounded-full text-[12.5px] font-medium transition-colors outline-none',
+        'group/run squircle relative flex h-9 cursor-pointer items-center gap-1.5 rounded-full text-[12.5px] font-medium transition-colors outline-none',
         ROW_INSET,
         active
           ? 'bg-brand-soft text-brand-strong'
@@ -203,7 +201,7 @@ export function RailRun({
           {busy ? (
             <PulseDot className="size-2" />
           ) : signal ? (
-            <signal.icon weight="bold" className={cn('size-2.5', signal.tone)} />
+            <Icon icon={signal.icon} strokeWidth={2} className={cn('size-2.5', signal.tone)} />
           ) : null}
         </span>
       ) : null}

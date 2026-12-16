@@ -1,4 +1,5 @@
-import { Sparkle as SparklesIcon } from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { SparklesIcon } from '@hugeicons/core-free-icons'
 import { useEffect, useState } from 'react'
 import type { DatadogStatus } from '@shared/types.ts'
 import { Button, Card } from '@/components/common/ui'
@@ -91,7 +92,7 @@ export function MatchInstance({
           disabled={Boolean(busy)}
           onClick={() => void runDetect()}
         >
-          <SparklesIcon className="size-3.5" />
+          <Icon icon={SparklesIcon} className="size-3.5" />
           Detect
         </Button>
       </div>
@@ -99,11 +100,11 @@ export function MatchInstance({
       {note ? <div className="text-muted mt-3 text-[12.5px]">{note}</div> : null}
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div className="bg-raised min-w-0 rounded-2xl p-3">
+        <div className="bg-raised corner-16 min-w-0 p-3">
           <div className="text-muted mb-1.5 text-[11.5px] font-medium">Servers</div>
           <ServerPicker scope={scope} hosts={choices?.hosts} onChange={setScope} />
         </div>
-        <div className="bg-raised min-w-0 rounded-2xl p-3">
+        <div className="bg-raised corner-16 min-w-0 p-3">
           <div className="text-muted mb-1.5 text-[11.5px] font-medium">Database</div>
           <DatabasePicker picked={ids} catalog={choices?.catalog} onChange={setIds} />
         </div>

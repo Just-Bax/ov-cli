@@ -1,11 +1,12 @@
+import { Icon } from '@/components/common/Icon'
 import {
-  ArrowsClockwise as ArrowPathIcon,
-  Check as CheckIcon,
-  Globe as GlobeAltIcon,
-  Key as KeyIcon,
-  Lock as LockClosedIcon,
-  X as XMarkIcon,
-} from '@phosphor-icons/react'
+  Cancel01Icon,
+  Globe02Icon,
+  Key01Icon,
+  RefreshIcon,
+  SquareLock02Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { reportError } from '@/components/common/Toasts'
@@ -65,7 +66,7 @@ function KeepOption({
       aria-checked={on}
       onClick={onPick}
       className={cn(
-        'flex w-full gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left transition-colors',
+        'corner-16 flex w-full gap-2.5 border px-3.5 py-2.5 text-left transition-colors',
         on ? 'border-brand bg-brand-soft' : 'border-line hover:border-line-strong',
       )}
     >
@@ -289,7 +290,7 @@ export function SignInModal({
           role="dialog"
           aria-modal="true"
           aria-label={`Sign in to ${host}`}
-          className="animate-pop overflow-hidden rounded-2xl bg-white shadow-[0_20px_60px_rgba(38,50,56,0.3)]"
+          className="animate-pop corner-22 overflow-hidden bg-white shadow-[0_20px_60px_rgba(38,50,56,0.3)]"
           style={{ width: size.width, height: size.height + SCREEN_BAR_PX }}
         >
           <LiveScreen
@@ -301,7 +302,7 @@ export function SignInModal({
             closeLabel="Cancel sign-in"
             onClose={dismiss}
             status={
-              <span className="bg-brand-soft text-brand-strong busy-sweep hidden h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[12px] font-medium sm:inline-flex">
+              <span className="bg-brand-soft text-brand-strong busy-sweep squircle hidden h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[12px] font-medium sm:inline-flex">
                 {tenant ? `Tenant ${tenant}` : 'Sign in'}
                 <span className="text-brand-strong/60 tabular-nums">{clock}</span>
               </span>
@@ -326,7 +327,7 @@ export function SignInModal({
         aria-modal="true"
         aria-label={`Sign in to ${host}`}
         className={cn(
-          'modal-enter w-full max-w-[480px] rounded-2xl bg-white shadow-[0_20px_60px_rgba(38,50,56,0.25)]',
+          'modal-enter corner-22 w-full max-w-[480px] bg-white shadow-[0_20px_60px_rgba(38,50,56,0.25)]',
           shown ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-[0.98] opacity-0',
         )}
       >
@@ -342,9 +343,9 @@ export function SignInModal({
             )}
           >
             {phase === 'done' ? (
-              <CheckIcon className="animate-check size-5" />
+              <Icon icon={Tick02Icon} className="animate-check size-5" />
             ) : (
-              <KeyIcon className="size-5" />
+              <Icon icon={Key01Icon} className="size-5" />
             )}
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
@@ -356,12 +357,12 @@ export function SignInModal({
                   : 'Sign in to OneVizion'}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <span className="bg-raised text-text inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium">
-                <GlobeAltIcon className="text-muted size-3" />
+              <span className="bg-raised text-text squircle inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium">
+                <Icon icon={Globe02Icon} className="text-muted size-3" />
                 {host}
               </span>
               {tenant ? (
-                <span className="bg-brand-soft text-brand-strong inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-medium">
+                <span className="bg-brand-soft text-brand-strong squircle inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-medium">
                   Tenant {tenant}
                 </span>
               ) : null}
@@ -371,21 +372,21 @@ export function SignInModal({
             type="button"
             aria-label={phase === 'waiting' ? 'Hide' : 'Close'}
             onClick={onClose}
-            className="text-faint hover:text-fg hover:bg-raised -mt-1 -mr-1 flex size-8 items-center justify-center rounded-full transition-colors"
+            className="text-faint hover:text-fg hover:bg-raised squircle -mt-1 -mr-1 flex size-8 items-center justify-center rounded-full transition-colors"
           >
-            <XMarkIcon className="size-4" />
+            <Icon icon={Cancel01Icon} className="size-4" />
           </button>
         </div>
 
         {phase === 'intro' && !tenant && !target.web ? (
-          <div className="bg-raised mx-5 mt-5 flex rounded-full p-1">
+          <div className="bg-raised squircle mx-5 mt-5 flex rounded-full p-1">
             {(['browser', 'token'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMethod(m)}
                 className={cn(
-                  'h-8 flex-1 rounded-full text-[12.5px] font-medium transition-colors',
+                  'squircle h-8 flex-1 rounded-full text-[12.5px] font-medium transition-colors',
                   m === method ? 'text-fg bg-white shadow-sm' : 'text-muted hover:text-fg',
                 )}
               >
@@ -415,8 +416,8 @@ export function SignInModal({
               autoComplete="off"
               disabled={phase === 'waiting'}
             />
-            <div className="bg-raised text-muted flex gap-2.5 rounded-2xl px-3.5 py-3 text-[12px] leading-relaxed">
-              <LockClosedIcon className="mt-0.5 size-3.5 shrink-0" />
+            <div className="bg-raised text-muted corner-16 flex gap-2.5 px-3.5 py-3 text-[12px] leading-relaxed">
+              <Icon icon={SquareLock02Icon} className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 Create one in Admin &gt; Auth Tokens on {host}. It works with that user's privileges
                 and tenant, and is kept encrypted on this computer.
@@ -442,8 +443,8 @@ export function SignInModal({
               ) : null}
               <Step n={tenant ? 4 : 3}>It closes on its own when you are through.</Step>
             </ol>
-            <div className="bg-raised text-muted mx-5 mt-4 flex gap-2.5 rounded-2xl px-3.5 py-3 text-[12px] leading-relaxed">
-              <LockClosedIcon className="mt-0.5 size-3.5 shrink-0" />
+            <div className="bg-raised text-muted corner-16 mx-5 mt-4 flex gap-2.5 px-3.5 py-3 text-[12px] leading-relaxed">
+              <Icon icon={SquareLock02Icon} className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 Your password only goes into the instance's own page, and ov works with your
                 privileges.
@@ -487,7 +488,7 @@ export function SignInModal({
 
         {phase === 'error' ? (
           <div className="mt-4 space-y-3 px-5">
-            <div className="border-danger/25 bg-danger-soft/50 text-text max-h-[140px] scrollbar-thin overflow-y-auto rounded-2xl border px-3.5 py-2.5 text-[12px] leading-relaxed break-words whitespace-pre-wrap">
+            <div className="border-danger/25 bg-danger-soft/50 text-text corner-16 max-h-[140px] scrollbar-thin overflow-y-auto border px-3.5 py-2.5 text-[12px] leading-relaxed break-words whitespace-pre-wrap">
               {message}
             </div>
             <ul className="space-y-1.5">
@@ -517,12 +518,13 @@ export function SignInModal({
                 Cancel
               </Button>
               <Button variant="primary" size="lg" disabled={!ready} onClick={() => void start()}>
-                <KeyIcon className="size-4" /> {byToken ? 'Sign in' : 'Open sign-in page'}
+                <Icon icon={Key01Icon} className="size-4" />{' '}
+                {byToken ? 'Sign in' : 'Open sign-in page'}
               </Button>
             </>
           ) : signingIn ? (
             <>
-              <span className="bg-brand-soft text-brand-strong busy-sweep mr-auto inline-flex h-10 items-center gap-2 rounded-full px-4 text-[12.5px] font-medium">
+              <span className="bg-brand-soft text-brand-strong busy-sweep squircle mr-auto inline-flex h-10 items-center gap-2 rounded-full px-4 text-[12.5px] font-medium">
                 Signing you in
                 <span className="text-brand-strong/60 tabular-nums">{clock}</span>
               </span>
@@ -535,7 +537,7 @@ export function SignInModal({
             </>
           ) : phase === 'waiting' ? (
             <>
-              <span className="bg-brand-soft text-brand-strong busy-sweep mr-auto inline-flex h-10 items-center gap-2 rounded-full px-4 text-[12.5px] font-medium">
+              <span className="bg-brand-soft text-brand-strong busy-sweep squircle mr-auto inline-flex h-10 items-center gap-2 rounded-full px-4 text-[12.5px] font-medium">
                 {byToken ? (
                   'Checking the token'
                 ) : (
@@ -565,7 +567,7 @@ export function SignInModal({
                 size="lg"
                 onClick={() => (byToken ? setPhase('intro') : void start())}
               >
-                <ArrowPathIcon className="size-4" /> Try again
+                <Icon icon={RefreshIcon} className="size-4" /> Try again
               </Button>
             </>
           )}

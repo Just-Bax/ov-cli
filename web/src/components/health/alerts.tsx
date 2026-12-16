@@ -1,8 +1,5 @@
-import {
-  ArrowSquareOut as ArrowTopRightOnSquareIcon,
-  CaretRight as ChevronRightIcon,
-  Sparkle as SparklesIcon,
-} from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { ArrowRight01Icon, LinkSquare02Icon, SparklesIcon } from '@hugeicons/core-free-icons'
 import { useEffect, useState } from 'react'
 import type { HealthMonitor, PagerDutyIncident, PagerDutyIncidentDetail } from '@shared/types.ts'
 import { Card, Skeleton } from '@/components/common/ui'
@@ -80,7 +77,7 @@ function CheckCell({ check }: { check: Check }) {
     <button
       type="button"
       onClick={() => jumpTo(check.key)}
-      className="bg-raised hover:bg-line min-w-0 rounded-2xl px-3.5 py-2.5 text-left"
+      className="bg-raised hover:bg-line corner-16 min-w-0 px-3.5 py-2.5 text-left"
     >
       <div className="text-muted flex items-center gap-1.5 text-[11.5px]">
         <span className={cn('size-1.5 shrink-0 rounded-full', STATE_DOT[check.state])} />
@@ -160,12 +157,12 @@ function IncidentDetail({ incident, ctx }: { incident: PagerDutyIncident; ctx: C
   }, [incident.id])
 
   return (
-    <div className="bg-raised mx-1 mt-1 mb-2 space-y-3 rounded-2xl px-4 py-3 text-[12.5px]">
+    <div className="bg-raised corner-16 mx-1 mt-1 mb-2 space-y-3 px-4 py-3 text-[12.5px]">
       <div className="text-fg break-words">{incident.title}</div>
       {error ? <div className="text-danger">{error}</div> : null}
       {!detail && !error ? <RowsSkeleton rows={3} /> : null}
       {detail?.alerts[0]?.details ? (
-        <pre className="text-text max-h-[180px] scrollbar-thin overflow-auto rounded-2xl bg-white px-3 py-2 font-mono text-[11px] whitespace-pre-wrap">
+        <pre className="text-text corner-16 max-h-[180px] scrollbar-thin overflow-auto bg-white px-3 py-2 font-mono text-[11px] whitespace-pre-wrap">
           {detail.alerts[0].details}
         </pre>
       ) : null}
@@ -190,17 +187,17 @@ function IncidentDetail({ incident, ctx }: { incident: PagerDutyIncident; ctx: C
               `Review PagerDuty incident #${incident.number} ("${incident.title}"): read it, find the cause in Datadog and on the instance, and say what to do.`,
             )
           }
-          className="bg-brand text-on-brand hover:bg-brand-strong inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-medium"
+          className="bg-brand text-on-brand hover:bg-brand-strong squircle inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-medium"
         >
-          <SparklesIcon className="size-3.5" /> Ask the agent
+          <Icon icon={SparklesIcon} className="size-3.5" /> Ask the agent
         </button>
         <a
           href={incident.url}
           target="_blank"
           rel="noreferrer"
-          className="text-brand-strong inline-flex h-7 items-center gap-1 rounded-full bg-white px-3 text-[12px] font-medium"
+          className="text-brand-strong squircle inline-flex h-7 items-center gap-1 rounded-full bg-white px-3 text-[12px] font-medium"
         >
-          Open in PagerDuty <ArrowTopRightOnSquareIcon className="size-3" />
+          Open in PagerDuty <Icon icon={LinkSquare02Icon} className="size-3" />
         </a>
       </div>
     </div>
@@ -228,7 +225,7 @@ function IncidentRow({
       <button
         type="button"
         onClick={onToggle}
-        className="hover:bg-raised flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-left"
+        className="hover:bg-raised squircle flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-left"
       >
         <span className={cn('size-2 shrink-0 rounded-full', INCIDENT_DOT[i.status])} />
         <span className="min-w-0 flex-1">
@@ -239,11 +236,12 @@ function IncidentRow({
           </span>
         </span>
         {i.urgency === 'high' ? (
-          <span className="bg-danger-soft text-danger shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium">
+          <span className="bg-danger-soft text-danger squircle shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium">
             high
           </span>
         ) : null}
-        <ChevronRightIcon
+        <Icon
+          icon={ArrowRight01Icon}
           className={cn('text-faint size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
         />
       </button>
@@ -400,7 +398,7 @@ function MonitorRow({ m, appUrl }: { m: HealthMonitor; appUrl: string }) {
       target="_blank"
       rel="noreferrer"
       title={m.name}
-      className="hover:bg-raised flex shrink-0 items-center gap-2.5 rounded-full px-3"
+      className="hover:bg-raised squircle flex shrink-0 items-center gap-2.5 rounded-full px-3"
       style={{ height: MONITOR_ROW_PX }}
     >
       <span className={cn('size-2 shrink-0 rounded-full', fill)} />

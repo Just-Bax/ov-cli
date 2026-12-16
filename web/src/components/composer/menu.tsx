@@ -1,10 +1,11 @@
+import { Icon } from '@/components/common/Icon'
 import {
-  ChatsCircle as ThreadIcon,
-  File as FileIcon,
-  Folder as FolderIcon,
-  Paperclip as AttachedIcon,
-  Sparkle as SkillIcon,
-} from '@phosphor-icons/react'
+  Attachment01Icon,
+  Chatting01Icon,
+  File01Icon,
+  Folder01Icon,
+  SparklesIcon,
+} from '@hugeicons/core-free-icons'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { GraphNode, InstanceGraph, SkillInfo, WorkspacePath } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
@@ -174,7 +175,7 @@ function skillItem(skill: SkillInfo): MenuItem {
     group: 'Skills',
     label: skill.title,
     detail: skill.description,
-    icon: <SkillIcon weight="bold" className="text-muted size-4" />,
+    icon: <Icon icon={SparklesIcon} strokeWidth={2} className="text-muted size-4" />,
     action: { type: 'mention', mention: { kind: 'skill', target: skill.name, label: skill.title } },
   }
 }
@@ -244,7 +245,7 @@ export function useMenuItems(trigger: Trigger | undefined, sources: MentionSourc
         key: `attachment:${name}`,
         group: 'Attached',
         label: name,
-        icon: <AttachedIcon weight="bold" className="text-muted size-4" />,
+        icon: <Icon icon={Attachment01Icon} strokeWidth={2} className="text-muted size-4" />,
         action: { type: 'mention', mention: { kind: 'attachment', target: name, label: name } },
       }),
     )
@@ -266,7 +267,7 @@ export function useMenuItems(trigger: Trigger | undefined, sources: MentionSourc
         group: 'Threads',
         label: run.title,
         detail: run.instance,
-        icon: <ThreadIcon weight="bold" className="text-muted size-4" />,
+        icon: <Icon icon={Chatting01Icon} strokeWidth={2} className="text-muted size-4" />,
         action: { type: 'mention', mention: { kind: 'thread', target: run.id, label: run.title } },
       })),
       ...paths.slice(0, PATH_LIMIT).map((row): MenuItem => ({
@@ -275,9 +276,9 @@ export function useMenuItems(trigger: Trigger | undefined, sources: MentionSourc
         label: row.path.split('/').at(-1) ?? row.path,
         detail: row.path,
         icon: row.dir ? (
-          <FolderIcon weight="bold" className="text-muted size-4" />
+          <Icon icon={Folder01Icon} strokeWidth={2} className="text-muted size-4" />
         ) : (
-          <FileIcon weight="bold" className="text-muted size-4" />
+          <Icon icon={File01Icon} strokeWidth={2} className="text-muted size-4" />
         ),
         action: {
           type: 'mention',
@@ -322,7 +323,7 @@ export function ComposerMenu({
       ref={list}
       role="listbox"
       onMouseDown={(e) => e.preventDefault()}
-      className="border-line-strong/70 animate-pop absolute right-0 bottom-full left-0 z-[200] mb-2 max-h-[340px] scrollbar-thin overflow-y-auto rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
+      className="border-line-strong/70 animate-pop corner-16 absolute right-0 bottom-full left-0 z-[200] mb-2 max-h-[340px] scrollbar-thin overflow-y-auto border bg-white p-1.5 shadow-[var(--shadow-large)]"
     >
       {items.map((item, i) => (
         <div key={item.key}>
@@ -339,7 +340,7 @@ export function ComposerMenu({
             onMouseMove={() => i !== active && onHover(i)}
             onClick={() => onPick(item)}
             className={cn(
-              'flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[12.5px]',
+              'corner-12 flex h-9 w-full items-center gap-2.5 px-2.5 text-left text-[12.5px]',
               i === active ? 'bg-raised' : '',
             )}
           >

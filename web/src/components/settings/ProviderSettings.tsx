@@ -39,7 +39,7 @@ function ModelSelect({
   placeholder: string
   onChange: (value: string) => void
 }) {
-  if (!models) return <Skeleton className={cn(MODEL_FIELD, 'h-9 rounded-full')} />
+  if (!models) return <Skeleton className={cn(MODEL_FIELD, 'squircle h-9 rounded-full')} />
 
   return (
     <Select

@@ -209,7 +209,7 @@ export function ThreadRail({
       </button>
       {shown ? (
         <div
-          className="border-line text-text pointer-events-none absolute right-10 w-[300px] -translate-y-1/2 rounded-2xl border bg-white px-3 py-2 shadow-[0_6px_20px_rgba(38,50,56,0.14)]"
+          className="border-line text-text corner-16 pointer-events-none absolute right-10 w-[300px] -translate-y-1/2 border bg-white px-3 py-2 shadow-[0_6px_20px_rgba(38,50,56,0.14)]"
           style={{ top: (view.height - tall) / 2 + offset(hover ?? 0, all.length, tall) }}
         >
           <div className="text-fg truncate text-[12.5px] font-medium">{shown.label}</div>

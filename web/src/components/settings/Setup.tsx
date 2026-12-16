@@ -1,10 +1,11 @@
+import { Icon } from '@/components/common/Icon'
 import {
-  SlidersHorizontal as AdjustmentsHorizontalIcon,
-  ArrowRight as ArrowRightIcon,
-  Check as CheckIcon,
-  HardDrives as ServerIcon,
-  User as UserIcon,
-} from '@phosphor-icons/react'
+  ArrowRight02Icon,
+  ServerStack01Icon,
+  SlidersHorizontalIcon,
+  Tick02Icon,
+  UserIcon,
+} from '@hugeicons/core-free-icons'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { ModelInfo, Provider, Status } from '@shared/types.ts'
 import wordmark from '@/assets/ov-agent-wordmark.svg'
@@ -67,7 +68,7 @@ function Step({
               : 'bg-raised text-faint',
         )}
       >
-        {done ? <CheckIcon className="size-5" /> : icon}
+        {done ? <Icon icon={Tick02Icon} className="size-5" /> : icon}
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
         <div className="flex items-start gap-3">
@@ -256,7 +257,7 @@ export function Setup({
               n={1}
               done={nameOk}
               active={current === 1}
-              icon={<UserIcon className="size-5" />}
+              icon={<Icon icon={UserIcon} className="size-5" />}
               title="Tell us your name"
               subtitle={
                 nameOk
@@ -295,7 +296,7 @@ export function Setup({
               n={3}
               done={instancesOk}
               active={current === 3}
-              icon={<ServerIcon className="size-5" />}
+              icon={<Icon icon={ServerStack01Icon} className="size-5" />}
               title="Add a OneVizion instance"
               subtitle={
                 instancesOk
@@ -317,7 +318,7 @@ export function Setup({
               last
               done={false}
               active={current === 4}
-              icon={<AdjustmentsHorizontalIcon className="size-5" />}
+              icon={<Icon icon={SlidersHorizontalIcon} className="size-5" />}
               title="Pick a model"
               subtitle="The default for new threads. You can switch it for any thread."
             >
@@ -334,7 +335,7 @@ export function Setup({
                         options={models.map((m) => ({ value: m.id, label: m.name }))}
                       />
                     ) : (
-                      <Skeleton className="h-9 w-full rounded-full" />
+                      <Skeleton className="squircle h-9 w-full rounded-full" />
                     )}
                   </div>
                   <Button
@@ -345,7 +346,7 @@ export function Setup({
                     onClick={() => void finish()}
                   >
                     Start using OV Agent
-                    <ArrowRightIcon className="size-4" />
+                    <Icon icon={ArrowRight02Icon} className="size-4" />
                   </Button>
                 </div>
               ) : null}

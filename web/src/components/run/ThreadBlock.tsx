@@ -1,4 +1,5 @@
-import { ShieldWarning as ShieldWarningIcon } from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { ShieldAlertIcon } from '@hugeicons/core-free-icons'
 import { memo } from 'react'
 import type { RunState } from '@shared/types.ts'
 import { Markdown } from '@/components/common/ui'
@@ -66,7 +67,7 @@ export function ThreadBlock({
 
       return (
         <div className="text-warn flex items-center gap-2 text-[12.5px] font-medium">
-          <ShieldWarningIcon className="size-4" />
+          <Icon icon={ShieldAlertIcon} className="size-4" />
           {q.id === browserQuestion(state)?.id
             ? 'Waiting for your approval in the browser'
             : q.kind === 'approval'

@@ -1,8 +1,5 @@
-import {
-  Check as CheckIcon,
-  Warning as ExclamationTriangleIcon,
-  Copy as Square2StackIcon,
-} from '@phosphor-icons/react'
+import { Icon, type IconShape } from '@/components/common/Icon'
+import { Alert02Icon, Copy01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import {
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
@@ -21,7 +18,6 @@ import type { MessageLinks } from '@shared/types.ts'
 import { MentionChip } from '@/components/composer/MentionChip'
 import { mentionHrefAllowed, mentionOfHref } from '@/lib/mentions'
 import { href as routeHref } from '@/lib/route'
-import type { Sparkle as SparklesIcon } from '@phosphor-icons/react'
 import ReactMarkdown, { type Components, defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Dropdown, type DropdownOption } from '@/components/common/Dropdown'
@@ -44,12 +40,10 @@ const VARIANTS: Record<Variant, string> = {
 }
 
 const SIZES: Record<Size, string> = {
-  sm: 'h-7 gap-1 rounded-full px-3 text-[12px]',
-  md: 'h-8 gap-1.5 rounded-full px-3.5 text-[12.5px]',
-  lg: 'h-10 gap-2 rounded-full px-5 text-[13px]',
+  sm: 'h-7 gap-1 rounded-full squircle px-3 text-[12px]',
+  md: 'h-8 gap-1.5 rounded-full squircle px-3.5 text-[12.5px]',
+  lg: 'h-10 gap-2 rounded-full squircle px-5 text-[13px]',
 }
-
-export type Icon = typeof SparklesIcon
 
 export function Button({
   variant = 'secondary',
@@ -92,7 +86,7 @@ export function IconButton({
       aria-busy={busy || undefined}
       title={label}
       className={cn(
-        'press text-muted hover:bg-raised hover:text-fg inline-flex size-8 shrink-0 items-center justify-center rounded-full disabled:opacity-40 aria-busy:disabled:opacity-100',
+        'press text-muted hover:bg-raised hover:text-fg squircle inline-flex size-8 shrink-0 items-center justify-center rounded-full disabled:opacity-40 aria-busy:disabled:opacity-100',
         busy && 'busy-sweep',
         className,
       )}
@@ -123,7 +117,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        'inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium whitespace-nowrap',
+        'squircle inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium whitespace-nowrap',
         TONES[tone],
         className,
       )}
@@ -230,9 +224,9 @@ export function Segmented<T extends string | number>({
       ref={group}
       role="radiogroup"
       aria-label={label}
-      className="bg-raised relative flex rounded-full p-1"
+      className="bg-raised squircle relative flex rounded-full p-1"
     >
-      <SlideIndicator indicator={indicator} className="rounded-full bg-white shadow-sm" />
+      <SlideIndicator indicator={indicator} className="squircle rounded-full bg-white shadow-sm" />
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -243,7 +237,7 @@ export function Segmented<T extends string | number>({
           title={o.title}
           onClick={() => onChange(o.value)}
           className={cn(
-            'relative h-7 min-w-max flex-1 rounded-full px-3 text-[12.5px] font-medium whitespace-nowrap transition-colors',
+            'squircle relative h-7 min-w-max flex-1 rounded-full px-3 text-[12.5px] font-medium whitespace-nowrap transition-colors',
             o.value === value ? 'text-fg' : 'text-muted hover:text-fg',
           )}
         >
@@ -264,7 +258,7 @@ export function Card({
   children: ReactNode
 }) {
   return (
-    <div id={id} className={cn('border-line-strong/70 bg-panel rounded-2xl border', className)}>
+    <div id={id} className={cn('border-line-strong/70 bg-panel corner-18 border', className)}>
       {children}
     </div>
   )
@@ -299,9 +293,9 @@ export function CopyButton({
   return (
     <Button variant={variant} size="sm" onClick={() => copy(text)}>
       {copied ? (
-        <CheckIcon className="animate-check size-3.5" />
+        <Icon icon={Tick02Icon} className="animate-check size-3.5" />
       ) : (
-        <Square2StackIcon className="size-3.5" />
+        <Icon icon={Copy01Icon} className="size-3.5" />
       )}
       {copied ? 'Copied' : label}
     </Button>
@@ -313,7 +307,10 @@ const FIELD =
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input className={cn(FIELD, 'h-9 rounded-full px-3.5 text-[13px]', className)} {...props} />
+    <input
+      className={cn(FIELD, 'squircle h-9 rounded-full px-3.5 text-[13px]', className)}
+      {...props}
+    />
   )
 }
 
@@ -326,7 +323,7 @@ export function Textarea({
     <textarea
       className={cn(
         FIELD,
-        'scrollbar-thin rounded-2xl px-3.5 py-2.5 text-[13px]',
+        'corner-16 scrollbar-thin px-3.5 py-2.5 text-[13px]',
         fill ? 'min-h-0 resize-none' : 'min-h-24 resize-y',
         className,
       )}
@@ -403,12 +400,12 @@ function MarkdownCode(p: HTMLAttributes<HTMLPreElement>) {
         aria-label={copied ? 'Copied' : 'Copy code'}
         title={copied ? 'Copied' : 'Copy code'}
         onClick={() => copy(pre.current?.textContent?.replace(/\n$/, '') ?? '')}
-        className="bg-panel/90 border-line text-muted hover:text-fg absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-md border opacity-0 transition-opacity duration-(--duration-small) ease-(--ease-out) group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        className="bg-panel/90 border-line text-muted hover:text-fg corner-8 absolute top-1.5 right-1.5 grid size-7 place-items-center border opacity-0 transition-opacity duration-(--duration-small) ease-(--ease-out) group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
       >
         {copied ? (
-          <CheckIcon className="animate-check size-3.5" />
+          <Icon icon={Tick02Icon} className="animate-check size-3.5" />
         ) : (
-          <Square2StackIcon className="size-3.5" />
+          <Icon icon={Copy01Icon} className="size-3.5" />
         )}
       </button>
     </div>
@@ -488,7 +485,7 @@ export const Markdown = memo(function Markdown({
             className="decoration-warn underline decoration-dotted underline-offset-2"
           >
             {p.children}
-            <ExclamationTriangleIcon className="text-warn ml-0.5 inline size-3 align-[-1px]" />
+            <Icon icon={Alert02Icon} className="text-warn ml-0.5 inline size-3 align-[-1px]" />
           </a>
         ) : (
           <MarkdownLink {...p} />
@@ -624,13 +621,13 @@ const BADGE_SIZES = {
 } as const
 
 export function IconBadge({
-  icon: Glyph,
+  icon,
   tone = 'brand',
   size = 'md',
   color,
   children,
 }: {
-  icon?: Icon
+  icon?: IconShape
   tone?: BadgeTone
   size?: keyof typeof BADGE_SIZES
   color?: string
@@ -647,7 +644,7 @@ export function IconBadge({
       )}
       style={color ? { background: `${color}14`, color } : undefined}
     >
-      {children ?? (Glyph ? <Glyph className={glyph} /> : null)}
+      {children ?? (icon ? <Icon icon={icon} className={glyph} /> : null)}
     </span>
   )
 }
@@ -660,7 +657,7 @@ export function EmptyState({
   error,
   action,
 }: {
-  icon?: Icon
+  icon?: IconShape
   badge?: ReactNode
   title: ReactNode
   children?: ReactNode

@@ -69,18 +69,20 @@ export function CodeSkeleton() {
 }
 
 export function ActionsSkeleton({ widths }: { widths: string[] }) {
-  return widths.map((width) => <Skeleton key={width} className={cn('h-9 rounded-full', width)} />)
+  return widths.map((width) => (
+    <Skeleton key={width} className={cn('squircle h-9 rounded-full', width)} />
+  ))
 }
 
 export function ComposerSkeleton() {
   return (
     <div className="px-6 pt-1 pb-4">
-      <div className="border-line-strong/60 mx-auto flex h-[104px] max-w-[860px] flex-col justify-between rounded-[26px] border bg-white px-2.5 pt-4 pb-2.5">
+      <div className="border-line-strong/60 corner-26 mx-auto flex h-[104px] max-w-[860px] flex-col justify-between border bg-white px-2.5 pt-4 pb-2.5">
         <Skeleton className="ml-1.5 h-3 w-56" />
         <div className="flex items-center gap-1.5">
-          <Skeleton className="size-8 rounded-full" />
-          <Skeleton className="h-8 w-32 rounded-full" />
-          <Skeleton className="ml-auto size-8 rounded-full" />
+          <Skeleton className="squircle size-8 rounded-full" />
+          <Skeleton className="squircle h-8 w-32 rounded-full" />
+          <Skeleton className="squircle ml-auto size-8 rounded-full" />
         </div>
       </div>
     </div>
@@ -91,16 +93,16 @@ export function HomeSkeleton() {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 py-12">
       <div className="w-full max-w-[760px]">
-        <Skeleton className="mx-auto mb-6 h-7 w-[440px] max-w-full rounded-full" />
-        <div className="border-line-strong/60 rounded-[28px] border bg-white">
+        <Skeleton className="squircle mx-auto mb-6 h-7 w-[440px] max-w-full rounded-full" />
+        <div className="border-line-strong/60 corner-28 border bg-white">
           <div className="min-h-[72px] px-4 pt-4">
             <Skeleton className="h-3 w-2/3" />
           </div>
           <div className="flex items-center gap-2 px-3 pb-3">
-            <Skeleton className="size-8 rounded-full" />
-            <Skeleton className="h-8 w-32 rounded-full" />
-            <Skeleton className="h-8 w-28 rounded-full" />
-            <Skeleton className="ml-auto size-8 rounded-full" />
+            <Skeleton className="squircle size-8 rounded-full" />
+            <Skeleton className="squircle h-8 w-32 rounded-full" />
+            <Skeleton className="squircle h-8 w-28 rounded-full" />
+            <Skeleton className="squircle ml-auto size-8 rounded-full" />
           </div>
         </div>
         <Skeleton className="mx-auto mt-3 h-2.5 w-80" />
@@ -113,8 +115,8 @@ export function MapSkeleton() {
   return (
     <div className="flex h-full flex-col">
       <div className="border-line flex h-14 shrink-0 items-center gap-2 border-b bg-white px-4">
-        <Skeleton className="h-9 w-[320px] rounded-full" />
-        <Skeleton className="h-9 w-36 rounded-full" />
+        <Skeleton className="squircle h-9 w-[320px] rounded-full" />
+        <Skeleton className="squircle h-9 w-36 rounded-full" />
       </div>
       <div className="flex flex-1 items-center justify-center p-6">
         <div className="w-full max-w-[1240px]">

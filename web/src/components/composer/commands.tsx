@@ -1,14 +1,15 @@
+import { Icon } from '@/components/common/Icon'
 import {
-  ArrowsInLineVertical as CompactIcon,
-  Checks as SettleIcon,
-  ArrowCounterClockwise as ActiveIcon,
-  DownloadSimple as ExportIcon,
-  Globe as InstanceIcon,
-  MagnifyingGlass as FindIcon,
-  Plus as NewIcon,
-  ShieldCheck as AccessIcon,
-  Stop as StopIcon,
-} from '@phosphor-icons/react'
+  Add01Icon,
+  ArrowShrink02Icon,
+  Download04Icon,
+  Globe02Icon,
+  Search01Icon,
+  ShieldCheckIcon,
+  StopIcon,
+  TickDouble02Icon,
+  Undo02Icon,
+} from '@hugeicons/core-free-icons'
 import type { Access, Instance, RunSummary } from '@shared/types.ts'
 import { OPEN_FIND } from '@/components/layout/CommandPalette'
 import { BranchIcon, openThread } from '@/components/run/Branches'
@@ -30,7 +31,7 @@ export function useAccessCommand(onChange: (next: Access) => void | Promise<unkn
   return {
     name: 'access',
     description: 'Change what the agent may do',
-    icon: <AccessIcon weight="bold" className={ICON} />,
+    icon: <Icon icon={ShieldCheckIcon} strokeWidth={2} className={ICON} />,
     options: ACCESS_MODES.filter((m) => m.value !== 'full' || status?.fullAccess).map((m) => ({
       value: m.value,
       label: m.label,
@@ -50,7 +51,7 @@ export function instanceCommand(
   return {
     name: 'instance',
     description: 'Pick the instance for this thread',
-    icon: <InstanceIcon weight="bold" className={ICON} />,
+    icon: <Icon icon={Globe02Icon} strokeWidth={2} className={ICON} />,
     options: [
       { value: '', label: 'Auto', detail: 'from context' },
       ...instances
@@ -71,7 +72,7 @@ export function threadCommands(
     {
       name: 'new',
       description: 'Start a new thread',
-      icon: <NewIcon weight="bold" className={ICON} />,
+      icon: <Icon icon={Add01Icon} strokeWidth={2} className={ICON} />,
       run: () => go({ page: 'home' }),
     },
     {
@@ -83,13 +84,13 @@ export function threadCommands(
     {
       name: 'find',
       description: 'Find text in this thread',
-      icon: <FindIcon weight="bold" className={ICON} />,
+      icon: <Icon icon={Search01Icon} strokeWidth={2} className={ICON} />,
       run: () => window.dispatchEvent(new Event(OPEN_FIND)),
     },
     {
       name: 'export',
       description: 'Download this thread as Markdown',
-      icon: <ExportIcon weight="bold" className={ICON} />,
+      icon: <Icon icon={Download04Icon} strokeWidth={2} className={ICON} />,
       run: () => window.location.assign(api.exportUrl(run.id)),
     },
   ]
@@ -99,9 +100,9 @@ export function threadCommands(
       name: settled ? 'active' : 'settle',
       description: settled ? 'Move this thread back to active' : 'Settle this thread',
       icon: settled ? (
-        <ActiveIcon weight="bold" className={ICON} />
+        <Icon icon={Undo02Icon} strokeWidth={2} className={ICON} />
       ) : (
-        <SettleIcon weight="bold" className={ICON} />
+        <Icon icon={TickDouble02Icon} strokeWidth={2} className={ICON} />
       ),
       run: () => setSettled(run.id, !settled),
     })
@@ -111,7 +112,7 @@ export function threadCommands(
       {
         name: 'stop',
         description: 'Stop the agent',
-        icon: <StopIcon weight="bold" className={ICON} />,
+        icon: <Icon icon={StopIcon} strokeWidth={2} className={ICON} />,
         run: onStop,
       },
       ...commands,
@@ -121,7 +122,7 @@ export function threadCommands(
     {
       name: 'compact',
       description: 'Compact the context into a summary',
-      icon: <CompactIcon weight="bold" className={ICON} />,
+      icon: <Icon icon={ArrowShrink02Icon} strokeWidth={2} className={ICON} />,
       run: async () => {
         await api.compactRun(run.id)
       },

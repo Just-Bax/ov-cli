@@ -73,7 +73,7 @@ function ProviderNotice() {
   const missing = current.account.signedIn ? 'has no main model picked' : 'is not set up yet'
 
   return (
-    <div className="bg-warn-soft text-fg mb-4 flex items-center gap-3 rounded-2xl px-4 py-3 text-[12.5px]">
+    <div className="bg-warn-soft text-fg corner-16 mb-4 flex items-center gap-3 px-4 py-3 text-[12.5px]">
       <span className="flex-1">
         {name} {missing}, so new threads cannot start.
       </span>

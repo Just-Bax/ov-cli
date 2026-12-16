@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.1",
-    "@phosphor-icons/react": "^2.1.10",
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11",
     "@tiptap/core": "^3.33.0",
     "@tiptap/extension-document": "^3.33.0",
     "@tiptap/extension-paragraph": "^3.33.0",

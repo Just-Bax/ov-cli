@@ -1,4 +1,5 @@
-import { ArrowsInLineVertical as CompactIcon, Clock as ClockIcon } from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { ArrowShrink02Icon, Clock01Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState } from 'react'
 import type { Compaction, ContextUsage } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
@@ -103,7 +104,7 @@ export function ContextMeter({
         onClick={() => setOpen(!open)}
         onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
         className={cn(
-          'hover:bg-raised inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-[12px] font-medium tabular-nums transition-colors',
+          'hover:bg-raised squircle inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-[12px] font-medium tabular-nums transition-colors',
           warn ? 'text-warn' : 'text-muted',
         )}
       >
@@ -113,7 +114,7 @@ export function ContextMeter({
       {open ? (
         <div
           ref={panel}
-          className="border-line-strong/70 animate-pop absolute bottom-full left-0 z-[200] mb-2 w-[260px] rounded-2xl border bg-white p-3.5 text-[12px] shadow-[var(--shadow-large)]"
+          className="border-line-strong/70 animate-pop corner-16 absolute bottom-full left-0 z-[200] mb-2 w-[260px] border bg-white p-3.5 text-[12px] shadow-[var(--shadow-large)]"
         >
           <div className="text-fg flex items-baseline justify-between font-semibold">
             <span>Context</span>
@@ -134,7 +135,7 @@ export function ContextMeter({
             title={busy ? 'Wait for the agent to finish' : undefined}
             onClick={compact}
           >
-            <CompactIcon className="size-3.5" />
+            <Icon icon={ArrowShrink02Icon} className="size-3.5" />
             Compact now
           </Button>
         </div>
@@ -170,7 +171,7 @@ export function StaleCacheNotice({
 
   return (
     <div className="text-muted mb-1.5 flex items-center gap-2 px-3 text-[12px]">
-      <ClockIcon className="text-warn size-3.5 shrink-0" />
+      <Icon icon={Clock01Icon} className="text-warn size-3.5 shrink-0" />
       <span className="min-w-0 flex-1 truncate">
         Cache expired after {shortSpan(idle)} idle. Next message re-sends{' '}
         <span className="text-text font-medium tabular-nums">
@@ -186,7 +187,7 @@ export function StaleCacheNotice({
         disabled={asking}
         onClick={compact}
       >
-        <CompactIcon className="size-3.5" />
+        <Icon icon={ArrowShrink02Icon} className="size-3.5" />
         Compact first
       </Button>
     </div>
@@ -205,7 +206,7 @@ export function FreshBranchNotice({
   const { asking, compact } = useCompact(runId)
 
   return (
-    <div className="border-brand/30 bg-brand-soft mb-2 flex items-center gap-2.5 rounded-2xl border py-2 pr-2 pl-3.5 text-[12.5px]">
+    <div className="border-brand/30 bg-brand-soft corner-16 mb-2 flex items-center gap-2.5 border py-2 pr-2 pl-3.5 text-[12.5px]">
       <BranchIcon className="text-brand-strong size-4 shrink-0" />
       <span className="text-text min-w-0 flex-1 leading-snug">
         This branch carries {plural(turns, 'turn')} from its parent
@@ -222,7 +223,7 @@ export function FreshBranchNotice({
         disabled={asking}
         onClick={compact}
       >
-        <CompactIcon className="size-3.5" />
+        <Icon icon={ArrowShrink02Icon} className="size-3.5" />
         Compact
       </Button>
     </div>
@@ -249,7 +250,7 @@ export function CompactionNote({ compaction }: { compaction: Compaction }) {
     >
       <div className="bg-line h-px flex-1" />
       <span className="inline-flex items-center gap-1.5">
-        <CompactIcon className="size-3.5" />
+        <Icon icon={ArrowShrink02Icon} className="size-3.5" />
         {status === 'running' ? <Shimmer>{label}</Shimmer> : label}
         {status === 'done' && before ? (
           <span className="text-faint tabular-nums">

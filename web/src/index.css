@@ -45,6 +45,7 @@
   --stagger-step: 24ms;
   --count-step: 120ms;
   --scrollbar-thumb: #bfcbd1;
+  --corner-shape: superellipse(1.5);
 }
 
 @layer base {
@@ -92,6 +93,15 @@
 
 @utility scrollbar-shown {
   scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@utility corner-* {
+  border-radius: calc(--value(integer) * 1px);
+  corner-shape: var(--corner-shape);
+}
+
+@utility squircle {
+  corner-shape: var(--corner-shape);
 }
 
 @layer components {
@@ -201,7 +211,7 @@
     @apply my-2;
   }
   .md pre {
-    @apply bg-raised scrollbar-thin overflow-x-auto rounded-lg p-3;
+    @apply bg-raised corner-12 scrollbar-thin overflow-x-auto p-3;
   }
   .user-md .md pre {
     @apply max-h-[360px] overflow-auto bg-white/70 text-[12px];
@@ -329,6 +339,7 @@
   top: 3px;
   height: 16px;
   border-radius: 6px;
+  corner-shape: var(--corner-shape);
   outline-width: 2px;
   outline-style: solid;
   transition: background-color 120ms;
@@ -553,6 +564,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    corner-shape: inherit;
     background: inherit;
     opacity: 0;
     pointer-events: none;

@@ -1,8 +1,5 @@
-import {
-  Check as CheckIcon,
-  CaretDown as ChevronDownIcon,
-  Sparkle as SparklesIcon,
-} from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { ArrowDown01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { DatadogStatus } from '@shared/types.ts'
 import { Button, Skeleton } from '@/components/common/ui'
@@ -183,13 +180,13 @@ export function DatadogInstanceMatches({
           disabled={Boolean(busy) || !rows.length}
           onClick={() => void runDetect()}
         >
-          <SparklesIcon className="size-3.5" />
+          <Icon icon={SparklesIcon} className="size-3.5" />
           {busy === 'detect' ? 'Detecting' : 'Detect'}
         </Button>
       </div>
 
       {note ? (
-        <div className="bg-brand-soft text-text mx-5 mb-3 rounded-2xl px-3.5 py-2 text-[12px]">
+        <div className="bg-brand-soft text-text corner-16 mx-5 mb-3 px-3.5 py-2 text-[12px]">
           {note}
         </div>
       ) : null}
@@ -263,9 +260,10 @@ export function DatadogInstanceMatches({
                     e.stopPropagation()
                     void toggle(r.alias)
                   }}
-                  className="text-faint hover:text-fg mt-0.5 grid size-5 place-items-center rounded-full"
+                  className="text-faint hover:text-fg squircle mt-0.5 grid size-5 place-items-center rounded-full"
                 >
-                  <ChevronDownIcon
+                  <Icon
+                    icon={ArrowDown01Icon}
                     className={cn('size-3.5 transition-transform', isOpen && 'rotate-180')}
                   />
                 </button>
@@ -315,7 +313,7 @@ export function DatadogInstanceMatches({
             disabled={Boolean(busy)}
             onClick={() => void save()}
           >
-            <CheckIcon className="size-3.5" /> Save
+            <Icon icon={Tick02Icon} className="size-3.5" /> Save
           </Button>
         </div>
       ) : null}

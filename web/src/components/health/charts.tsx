@@ -300,7 +300,7 @@ export function Lanes({
 
       {at >= 0 ? (
         <div
-          className="border-line pointer-events-none absolute top-0 z-10 w-max max-w-[300px] rounded-2xl border bg-white px-3 py-2 text-[11.5px] shadow-[0_6px_20px_rgba(38,50,56,0.14)]"
+          className="border-line corner-16 pointer-events-none absolute top-0 z-10 w-max max-w-[300px] border bg-white px-3 py-2 text-[11.5px] shadow-[0_6px_20px_rgba(38,50,56,0.14)]"
           style={{
             left: `calc(${LABEL_WIDTH}px + (100% - ${LABEL_WIDTH}px) * ${(at + 0.5) / count})`,
             transform: `translateX(${at > count * TOOLTIP_FLIP ? '-105%' : '5%'})`,
@@ -410,7 +410,7 @@ export function MetricChart({
       </svg>
       {hovered ? (
         <div
-          className="border-line pointer-events-none absolute -top-7 z-10 rounded-full border bg-white px-2 py-0.5 text-[11px] whitespace-nowrap shadow-sm"
+          className="border-line squircle pointer-events-none absolute -top-7 z-10 rounded-full border bg-white px-2 py-0.5 text-[11px] whitespace-nowrap shadow-sm"
           style={{
             left: `${((hovered.t - first) / span) * FULL_PERCENT}%`,
             transform: `translateX(${(hovered.t - first) / span > TOOLTIP_FLIP ? '-100%' : '0'})`,

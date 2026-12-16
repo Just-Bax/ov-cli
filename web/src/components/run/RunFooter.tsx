@@ -1,8 +1,5 @@
-import {
-  ArrowBendUpRight as SteerIcon,
-  ListNumbers as QueueIcon,
-  Play as PlayIcon,
-} from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { ArrowTurnForwardIcon, LeftToRightListNumberIcon } from '@hugeicons/core-free-icons'
 import { useEffect, useState } from 'react'
 import type {
   Access,
@@ -35,6 +32,8 @@ import { QuestionComposer } from './QuestionDock'
 import { ParkedNotice } from './RunMenu'
 
 export type QueuedEdit = ReturnType<typeof useQueuedEdit>
+
+const PLAY_PATH = 'M7 4.5V19.5L19 12Z'
 
 const FOLLOW_UP_HINT: Record<FollowUp, string> = {
   queue: 'Queue: sent as its own turn after this one',
@@ -271,16 +270,24 @@ export function RunFooter({
                   label: FOLLOW_UP_HINT[mode],
                   icon:
                     mode === 'steer' ? (
-                      <SteerIcon weight="bold" className="size-4" />
+                      <Icon icon={ArrowTurnForwardIcon} strokeWidth={2} className="size-4" />
                     ) : (
-                      <QueueIcon weight="bold" className="size-4" />
+                      <Icon icon={LeftToRightListNumberIcon} strokeWidth={2} className="size-4" />
                     ),
                 }
               }}
               idleAction={
                 queueHeld && queued.length ? (
                   <Button variant="primary" onClick={queue.resume}>
-                    <PlayIcon weight="fill" className="size-3" />
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3">
+                      <path
+                        d={PLAY_PATH}
+                        fill="currentColor"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                     Resume
                   </Button>
                 ) : undefined

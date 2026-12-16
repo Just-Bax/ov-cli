@@ -1,4 +1,5 @@
-import { ArrowSquareOut as ArrowTopRightOnSquareIcon } from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { LinkSquare02Icon } from '@hugeicons/core-free-icons'
 import type { Change } from '@shared/types.ts'
 import { Button, CopyButton } from '@/components/common/ui'
 import { Diff } from './Diff'
@@ -17,7 +18,7 @@ export function ChangeCard({ change }: { change: Change }) {
   ].filter(Boolean)
 
   return (
-    <div className="border-line-strong/70 overflow-hidden rounded-2xl border">
+    <div className="border-line-strong/70 corner-16 overflow-hidden border">
       <div className="bg-raised flex items-start gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <div className="text-fg text-[13.5px] leading-snug font-semibold">{change.title}</div>
@@ -37,7 +38,7 @@ export function ChangeCard({ change }: { change: Change }) {
           {change.link ? (
             <a href={change.link} target="_blank" rel="noreferrer">
               <Button size="sm" variant="ghost">
-                <ArrowTopRightOnSquareIcon className="size-3.5" /> Open
+                <Icon icon={LinkSquare02Icon} className="size-3.5" /> Open
               </Button>
             </a>
           ) : null}

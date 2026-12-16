@@ -1,99 +1,100 @@
+import { Icon, type IconShape } from '@/components/common/Icon'
 import {
-  Archive as ArchiveBoxArrowDownIcon,
-  BellRinging as BellAlertIcon,
-  BookOpen as BookOpenIcon,
-  Calendar as CalendarIcon,
-  ChartBar as ChartBarIcon,
-  CaretRight as ChevronRightIcon,
-  Clock as ClockIcon,
-  Database as CircleStackIcon,
-  CodeBlock as CodeBracketSquareIcon,
-  TerminalWindow as CommandLineIcon,
-  FilePlus as DocumentPlusIcon,
-  FileText as DocumentTextIcon,
-  Folder as FolderIcon,
-  MagnifyingGlass as MagnifyingGlassIcon,
-  MapTrifold as MapIcon,
-  NotePencil as PencilSquareIcon,
-  Ticket as TicketIcon,
-  User as UserIcon,
-  Users as UsersIcon,
-  ChatCircleDots as ChatBubbleLeftEllipsisIcon,
-  Check as CheckIcon,
-  CheckCircle as CheckCircleIcon,
-  ArrowCircleUp as ArrowUpCircleIcon,
-  ArrowsLeftRight as ArrowsRightLeftIcon,
-  Moon as MoonIcon,
-  X as XMarkIcon,
-  Stop as StopIcon,
-  ArrowSquareDownRight as BackgroundIcon,
-  Browser as BrowserIcon,
-  Eye as EyeIcon,
-  Cursor as CursorIcon,
-  HandGrabbing as HandIcon,
-  Keyboard as KeyboardIcon,
-  ListChecks as ListChecksIcon,
-  ArrowsDownUp as ScrollIcon,
-  AppWindow as DialogIcon,
-  Tabs as TabsIcon,
-} from '@phosphor-icons/react'
+  AppWindowIcon,
+  Archive02Icon,
+  ArrowDataTransferVerticalIcon,
+  ArrowLeftRightIcon,
+  ArrowRight01Icon,
+  BarChartIcon,
+  BellRingIcon,
+  BookOpen01Icon,
+  BrowserIcon,
+  BubbleChatIcon,
+  Calendar03Icon,
+  Cancel01Icon,
+  CheckListIcon,
+  CheckmarkCircle02Icon,
+  CircleArrowUp01Icon,
+  Clock01Icon,
+  ComputerTerminal01Icon,
+  Cursor01Icon,
+  Database01Icon,
+  FileAddIcon,
+  FileTextIcon,
+  Folder01Icon,
+  HandGrabIcon,
+  KeyboardIcon,
+  MapsIcon,
+  Moon02Icon,
+  NoteEditIcon,
+  PanelTopIcon,
+  Search01Icon,
+  SourceCodeIcon,
+  SquareArrowDownRightIcon,
+  StopIcon,
+  Tick02Icon,
+  Ticket01Icon,
+  UserGroupIcon,
+  UserIcon,
+  ViewIcon,
+} from '@hugeicons/core-free-icons'
 import { memo, type ReactNode, useEffect, useState } from 'react'
 import type { CommandVerdict, ToolActivity } from '@shared/types.ts'
 import { useSkeleton } from '@/components/common/skeletons'
 import { reportError } from '@/components/common/Toasts'
-import { CopyButton, type Icon, Shimmer, Skeleton } from '@/components/common/ui'
+import { CopyButton, Shimmer, Skeleton } from '@/components/common/ui'
 import { useApply } from '@/lib/optimistic'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { prefetch, take } from '@/lib/prefetch'
 import { seconds } from '@/lib/time'
 
-const ICONS: Record<string, Icon> = {
-  ov: CommandLineIcon,
-  ov_sql: CircleStackIcon,
-  ov_plsql: CodeBracketSquareIcon,
-  ov_export: ArchiveBoxArrowDownIcon,
-  ov_search: MagnifyingGlassIcon,
-  ov_map: MapIcon,
-  ov_case: TicketIcon,
-  ws_list: FolderIcon,
-  ws_search: MagnifyingGlassIcon,
-  ws_read: CodeBracketSquareIcon,
-  ws_edit: PencilSquareIcon,
-  ws_write: DocumentPlusIcon,
-  ws_run: CommandLineIcon,
-  skill_read: BookOpenIcon,
-  run_read: DocumentTextIcon,
-  dd_logs: DocumentTextIcon,
-  dd_metrics: ChartBarIcon,
-  dd_monitors: BellAlertIcon,
-  dd_events: CalendarIcon,
-  dd_apm: ClockIcon,
-  pd_incidents: BellAlertIcon,
-  pd_incident: BellAlertIcon,
+const ICONS: Record<string, IconShape> = {
+  ov: ComputerTerminal01Icon,
+  ov_sql: Database01Icon,
+  ov_plsql: SourceCodeIcon,
+  ov_export: Archive02Icon,
+  ov_search: Search01Icon,
+  ov_map: MapsIcon,
+  ov_case: Ticket01Icon,
+  ws_list: Folder01Icon,
+  ws_search: Search01Icon,
+  ws_read: SourceCodeIcon,
+  ws_edit: NoteEditIcon,
+  ws_write: FileAddIcon,
+  ws_run: ComputerTerminal01Icon,
+  skill_read: BookOpen01Icon,
+  run_read: FileTextIcon,
+  dd_logs: FileTextIcon,
+  dd_metrics: BarChartIcon,
+  dd_monitors: BellRingIcon,
+  dd_events: Calendar03Icon,
+  dd_apm: Clock01Icon,
+  pd_incidents: BellRingIcon,
+  pd_incident: BellRingIcon,
   pd_oncall: UserIcon,
-  pd_directory: UsersIcon,
-  pd_note: ChatBubbleLeftEllipsisIcon,
-  pd_ack: CheckIcon,
-  pd_resolve: CheckCircleIcon,
-  pd_escalate: ArrowUpCircleIcon,
-  pd_reassign: ArrowsRightLeftIcon,
-  pd_snooze: MoonIcon,
+  pd_directory: UserGroupIcon,
+  pd_note: BubbleChatIcon,
+  pd_ack: Tick02Icon,
+  pd_resolve: CheckmarkCircle02Icon,
+  pd_escalate: CircleArrowUp01Icon,
+  pd_reassign: ArrowLeftRightIcon,
+  pd_snooze: Moon02Icon,
   browser_open: BrowserIcon,
   browser_run: BrowserIcon,
-  browser_snapshot: EyeIcon,
-  browser_click: CursorIcon,
-  browser_hover: CursorIcon,
-  browser_mouse: CursorIcon,
-  browser_drag: HandIcon,
+  browser_snapshot: ViewIcon,
+  browser_click: Cursor01Icon,
+  browser_hover: Cursor01Icon,
+  browser_mouse: Cursor01Icon,
+  browser_drag: HandGrabIcon,
   browser_type: KeyboardIcon,
-  browser_select: ListChecksIcon,
+  browser_select: CheckListIcon,
   browser_press: KeyboardIcon,
-  browser_scroll: ScrollIcon,
-  browser_wait: ClockIcon,
-  browser_dialog: DialogIcon,
-  browser_tab: TabsIcon,
-  browser_close: XMarkIcon,
+  browser_scroll: ArrowDataTransferVerticalIcon,
+  browser_wait: Clock01Icon,
+  browser_dialog: AppWindowIcon,
+  browser_tab: PanelTopIcon,
+  browser_close: Cancel01Icon,
 }
 
 const NOUNS: Record<string, [string, string]> = {
@@ -209,7 +210,7 @@ function Block({ title, text, error }: { title: string; text: string; error?: bo
       </div>
       <pre
         className={cn(
-          'max-h-64 scrollbar-thin overflow-auto rounded-2xl px-3 py-2 font-mono text-[11.5px] leading-[18px] break-all whitespace-pre-wrap',
+          'corner-16 max-h-64 scrollbar-thin overflow-auto px-3 py-2 font-mono text-[11.5px] leading-[18px] break-all whitespace-pre-wrap',
           error ? 'bg-danger-soft/60 text-danger' : 'bg-raised text-fg',
         )}
       >
@@ -256,7 +257,7 @@ function RowAction({
       title={label}
       aria-label={label}
       onClick={onClick}
-      className="text-faint hover:bg-raised hover:text-fg flex size-6 shrink-0 items-center justify-center rounded-full"
+      className="text-faint hover:bg-raised hover:text-fg squircle flex size-6 shrink-0 items-center justify-center rounded-full"
     >
       {children}
     </button>
@@ -267,7 +268,7 @@ function DetailSkeleton() {
   return (
     <div className="space-y-2">
       <Skeleton className="h-3 w-16" />
-      <Skeleton className="h-16 w-full rounded-2xl" />
+      <Skeleton className="corner-16 h-16 w-full" />
     </div>
   )
 }
@@ -280,7 +281,7 @@ function ToolRow({ runId, tool }: { runId: string; tool: ToolActivity }) {
   const key = `${runId}:${tool.id}`
   const loading = useSkeleton(open && lazy && !detail)
   const full = lazy ? { ...tool, ...detail } : tool
-  const Icon = ICONS[tool.name] ?? CommandLineIcon
+  const toolIcon = ICONS[tool.name] ?? ComputerTerminal01Icon
   const input = readableInput(full)
   const running = tool.status === 'running'
   const elapsed = useElapsed(tool.startedAt, running)
@@ -312,15 +313,16 @@ function ToolRow({ runId, tool }: { runId: string; tool: ToolActivity }) {
               prefetch(DETAIL_SLOT, key, () => api.runDetails(runId, [tool.id], []))
           }}
           onClick={() => setOpen(!open)}
-          className="hover:bg-raised flex min-w-0 flex-1 items-center gap-2 rounded-full px-2.5 py-1 text-left"
+          className="hover:bg-raised squircle flex min-w-0 flex-1 items-center gap-2 rounded-full px-2.5 py-1 text-left"
         >
-          <ChevronRightIcon
+          <Icon
+            icon={ArrowRight01Icon}
             className={cn('text-faint size-3 shrink-0 transition-transform', open && 'rotate-90')}
           />
           {tool.status === 'error' ? (
-            <XMarkIcon className="text-danger size-3.5 shrink-0" />
+            <Icon icon={Cancel01Icon} className="text-danger size-3.5 shrink-0" />
           ) : (
-            <Icon className="text-muted size-3.5 shrink-0" />
+            <Icon icon={toolIcon} className="text-muted size-3.5 shrink-0" />
           )}
           <span
             className={cn(
@@ -346,7 +348,7 @@ function ToolRow({ runId, tool }: { runId: string; tool: ToolActivity }) {
             </span>
           ) : null}
           {tool.backgroundedAt !== undefined && running ? (
-            <span className="bg-brand-soft text-brand-strong shrink-0 rounded-full px-1.5 text-[10.5px]">
+            <span className="bg-brand-soft text-brand-strong squircle shrink-0 rounded-full px-1.5 text-[10.5px]">
               background
             </span>
           ) : null}
@@ -354,7 +356,11 @@ function ToolRow({ runId, tool }: { runId: string; tool: ToolActivity }) {
             <span className="text-faint shrink-0 text-[11px]">stopped</span>
           ) : null}
           {tool.ms !== undefined ? (
-            <span className="text-faint shrink-0 text-[11px]">{seconds(tool.ms)}</span>
+            <span className="text-faint shrink-0 text-[11px]">
+              {tool.waitedMs
+                ? `${seconds(tool.ms - tool.waitedMs)} + ${seconds(tool.waitedMs)} waiting for you`
+                : seconds(tool.ms)}
+            </span>
           ) : elapsed !== undefined ? (
             <span className="text-faint shrink-0 text-[11px] tabular-nums">{seconds(elapsed)}</span>
           ) : null}
@@ -367,7 +373,7 @@ function ToolRow({ runId, tool }: { runId: string; tool: ToolActivity }) {
               void api.backgroundTool(runId, tool.id).catch(reportError)
             }}
           >
-            <BackgroundIcon className="size-3.5" />
+            <Icon icon={SquareArrowDownRightIcon} className="size-3.5" />
           </RowAction>
         ) : null}
         {running && tool.stoppedAt === undefined ? (
@@ -378,7 +384,7 @@ function ToolRow({ runId, tool }: { runId: string; tool: ToolActivity }) {
               void api.stopTool(runId, tool.id).catch(reportError)
             }}
           >
-            <StopIcon className="size-3.5" />
+            <Icon icon={StopIcon} className="size-3.5" />
           </RowAction>
         ) : null}
       </div>
@@ -430,16 +436,17 @@ export const ToolGroup = memo(function ToolGroup({
   ).length
   const failed = tools.filter((t) => t.status === 'error').length
   const [open, setOpen] = useState(false)
-  const total = tools.reduce((s, t) => s + (t.ms ?? 0), 0)
+  const total = tools.reduce((s, t) => s + (t.ms ?? 0) - (t.waitedMs ?? 0), 0)
 
   return (
     <div>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="text-muted hover:text-fg hover:bg-raised -ml-2 flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-left"
+        className="text-muted hover:text-fg hover:bg-raised squircle -ml-2 flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-left"
       >
-        <ChevronRightIcon
+        <Icon
+          icon={ArrowRight01Icon}
           className={cn('text-faint size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
         />
         <span className="min-w-0 truncate text-[12.5px]">

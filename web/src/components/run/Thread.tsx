@@ -69,7 +69,7 @@ function OlderTurns({
       {showSkeleton ? (
         <>
           <div className="flex justify-end">
-            <Skeleton className="h-9 w-56 rounded-2xl" />
+            <Skeleton className="corner-16 h-9 w-56" />
           </div>
           <SkeletonText lines={3} />
         </>
@@ -241,7 +241,7 @@ export function Thread({
         onCancelEdit={edit.endEdit}
       />
       {state.error && summary.status === 'error' ? (
-        <div className="border-danger/40 bg-danger-soft/50 text-danger rounded-2xl border px-4 py-3 text-[13px] [overflow-wrap:anywhere]">
+        <div className="border-danger/40 bg-danger-soft/50 text-danger corner-16 border px-4 py-3 text-[13px] [overflow-wrap:anywhere]">
           {state.error}
         </div>
       ) : null}

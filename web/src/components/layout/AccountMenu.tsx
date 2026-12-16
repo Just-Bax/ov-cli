@@ -1,4 +1,5 @@
-import { Check as CheckIcon } from '@phosphor-icons/react'
+import { Icon } from '@/components/common/Icon'
+import { Tick02Icon } from '@hugeicons/core-free-icons'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CostUnit, Provider } from '@shared/types.ts'
@@ -78,7 +79,7 @@ function Row({
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="text-text hover:bg-canvas flex h-8 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[12.5px] transition-colors"
+      className="text-text hover:bg-canvas corner-12 flex h-8 w-full items-center gap-2.5 px-2.5 text-left text-[12.5px] transition-colors"
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">{children}</span>
       {trailing ? <span className="text-faint shrink-0 text-[11px]">{trailing}</span> : null}
@@ -101,7 +102,7 @@ function Providers({ onPicked }: { onPicked: () => void }) {
       onClick={() => pick(p.id)}
       trailing={
         p.id === settings.provider ? (
-          <CheckIcon weight="bold" className="text-brand-strong size-3.5" />
+          <Icon icon={Tick02Icon} strokeWidth={2} className="text-brand-strong size-3.5" />
         ) : (
           PROVIDER_UI[p.id].plan(p.account)
         )
@@ -174,7 +175,7 @@ export function AccountButton({
         aria-expanded={Boolean(pos)}
         onClick={toggle}
         className={cn(
-          'flex items-center rounded-full text-left transition-colors',
+          'squircle flex items-center rounded-full text-left transition-colors',
           collapsed ? 'size-10 justify-center' : 'h-11 min-w-0 flex-1 gap-2.5 pr-3 pl-2',
           pos || active ? 'bg-brand-soft' : 'hover:bg-canvas',
         )}
@@ -195,7 +196,7 @@ export function AccountButton({
               ref={menu}
               role="menu"
               style={{ left: pos.left, bottom: pos.bottom, width: MENU_WIDTH }}
-              className="border-line-strong/70 animate-pop fixed z-[200] rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
+              className="border-line-strong/70 animate-pop corner-16 fixed z-[200] border bg-white p-1.5 shadow-[var(--shadow-large)]"
             >
               <Menu account={account} onClose={close} />
             </div>,

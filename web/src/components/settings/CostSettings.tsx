@@ -56,7 +56,7 @@ function restOfMonth(days: CostReport['days']): string[] {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-raised rounded-2xl px-4 py-3">
+    <div className="bg-raised corner-16 px-4 py-3">
       <div className="text-muted text-[11.5px]">{label}</div>
       <div className="text-fg mt-0.5 text-[18px] font-semibold tabular-nums">{value}</div>
     </div>
@@ -187,10 +187,10 @@ function Usage({ provider }: { provider: Provider }) {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {Array.from({ length: STAT_TILES }, (_, i) => (
-              <Skeleton key={i} className="h-[62px] rounded-2xl" />
+              <Skeleton key={i} className="corner-16 h-[62px]" />
             ))}
           </div>
-          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="corner-12 h-24" />
         </div>
       ) : (
         <div className={cn('space-y-6 transition-opacity', loading && 'opacity-60')}>

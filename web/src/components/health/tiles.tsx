@@ -1,9 +1,10 @@
+import { Icon } from '@/components/common/Icon'
 import {
-  ArrowSquareOut as ArrowTopRightOnSquareIcon,
-  CheckCircle as CheckCircleIcon,
-  Lock as LockClosedIcon,
-  Sparkle as SparklesIcon,
-} from '@phosphor-icons/react'
+  CheckmarkCircle02Icon,
+  LinkSquare02Icon,
+  SparklesIcon,
+  SquareLock02Icon,
+} from '@hugeicons/core-free-icons'
 import type { ReactNode } from 'react'
 import type { HealthMeta, HealthSection, HealthSections } from '@shared/types.ts'
 import datadogMark from '@/assets/datadog.svg'
@@ -107,9 +108,9 @@ export function Tile({
             type="button"
             onClick={onAsk}
             title="Ask the agent about this"
-            className="text-muted hover:text-brand-strong hover:bg-brand-soft inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium"
+            className="text-muted hover:text-brand-strong hover:bg-brand-soft squircle inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium"
           >
-            <SparklesIcon className="size-3.5" /> Ask
+            <Icon icon={SparklesIcon} className="size-3.5" /> Ask
           </button>
         ) : null}
         {link ? (
@@ -118,9 +119,9 @@ export function Tile({
             target="_blank"
             rel="noreferrer"
             title={`Open in ${VENDORS[vendor].name}`}
-            className="text-brand-strong hover:bg-brand-soft inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium"
+            className="text-brand-strong hover:bg-brand-soft squircle inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium"
           >
-            Open <ArrowTopRightOnSquareIcon className="size-3" />
+            Open <Icon icon={LinkSquare02Icon} className="size-3" />
           </a>
         ) : null}
       </div>
@@ -174,7 +175,7 @@ export function ShowAll({
     <button
       type="button"
       onClick={onToggle}
-      className="text-brand-strong hover:bg-brand-soft mt-1 h-7 rounded-full px-3 text-[12px] font-medium"
+      className="text-brand-strong hover:bg-brand-soft squircle mt-1 h-7 rounded-full px-3 text-[12px] font-medium"
     >
       {open ? 'Show fewer' : `Show all ${total}`}
     </button>
@@ -185,9 +186,9 @@ export function Quiet({ children, muted }: { children: ReactNode; muted?: boolea
   return (
     <div className="text-muted flex items-start gap-2 text-[12.5px]">
       {muted ? (
-        <LockClosedIcon className="text-faint mt-0.5 size-3.5 shrink-0" />
+        <Icon icon={SquareLock02Icon} className="text-faint mt-0.5 size-3.5 shrink-0" />
       ) : (
-        <CheckCircleIcon className="text-ok mt-px size-4 shrink-0" />
+        <Icon icon={CheckmarkCircle02Icon} className="text-ok mt-px size-4 shrink-0" />
       )}
       <span>{children}</span>
     </div>
@@ -234,7 +235,7 @@ export function Stat({
   hint?: string
 }) {
   return (
-    <div className="bg-raised min-w-0 rounded-2xl px-3.5 py-2.5" title={hint}>
+    <div className="bg-raised corner-16 min-w-0 px-3.5 py-2.5" title={hint}>
       <div className="text-muted truncate text-[11.5px]">{label}</div>
       <div
         className={cn(

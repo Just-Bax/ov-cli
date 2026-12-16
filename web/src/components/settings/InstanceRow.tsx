@@ -1,10 +1,11 @@
+import { Icon } from '@/components/common/Icon'
 import {
-  ArrowClockwise as RecheckIcon,
-  ClockCountdown as KeepIcon,
-  DotsThree,
-  Key as KeyIcon,
-  Trash as TrashIcon,
-} from '@phosphor-icons/react'
+  Delete02Icon,
+  Key01Icon,
+  MoreHorizontalIcon,
+  ReloadIcon,
+  TimeQuarterPassIcon,
+} from '@hugeicons/core-free-icons'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Instance } from '@shared/types.ts'
@@ -104,7 +105,7 @@ function Access({ instance, onCheck }: { instance: Instance; onCheck: () => void
         .map(({ label }) => (
           <span
             key={label}
-            className="bg-ok-soft text-ok shrink-0 rounded-md px-1.5 text-[10.5px] leading-4 font-medium"
+            className="bg-ok-soft text-ok corner-8 shrink-0 px-1.5 text-[10.5px] leading-4 font-medium"
           >
             {label}
           </span>
@@ -151,7 +152,7 @@ function RowAction({
 
   return (
     <Button size="sm" variant="primary" onClick={onSignIn}>
-      <KeyIcon className="size-3.5" />
+      <Icon icon={Key01Icon} className="size-3.5" />
       {instance.mode === 'token' ? 'Replace token' : 'Sign in'}
     </Button>
   )
@@ -246,11 +247,11 @@ function InstanceMenu({
         aria-expanded={open}
         onClick={(e) => (open ? close() : setAnchor(e.currentTarget.getBoundingClientRect()))}
         className={cn(
-          'text-faint hover:text-fg hover:bg-raised flex size-8 shrink-0 items-center justify-center rounded-full transition-colors',
+          'text-faint hover:text-fg hover:bg-raised squircle flex size-8 shrink-0 items-center justify-center rounded-full transition-colors',
           open && 'bg-raised text-fg',
         )}
       >
-        <DotsThree weight="bold" className="size-4.5" />
+        <Icon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4.5" />
       </button>
       {anchor
         ? createPortal(
@@ -258,11 +259,11 @@ function InstanceMenu({
               ref={menu}
               role="menu"
               style={{ left: anchor.right - MENU_WIDTH, top, width: MENU_WIDTH }}
-              className="border-line-strong/70 animate-pop fixed z-[200] rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
+              className="border-line-strong/70 animate-pop corner-16 fixed z-[200] border bg-white p-1.5 shadow-[var(--shadow-large)]"
             >
               {needsSignIn ? null : (
                 <MenuItem
-                  icon={<KeyIcon className="size-4" />}
+                  icon={<Icon icon={Key01Icon} className="size-4" />}
                   label={again}
                   title={againHint}
                   onClick={() => act(onSignIn)}
@@ -270,7 +271,7 @@ function InstanceMenu({
               )}
               {instance.mode === 'session' && stage === 'ok' ? (
                 <MenuItem
-                  icon={<KeepIcon className="size-4" />}
+                  icon={<Icon icon={TimeQuarterPassIcon} className="size-4" />}
                   label={`Keep signed in ${REMEMBER_DAYS} days`}
                   title={`Creates an API token in your name from this web session. You won't be asked again until ${rememberedUntil()}.`}
                   onClick={() => act(keep)}
@@ -278,14 +279,14 @@ function InstanceMenu({
               ) : null}
               {instance.valid && instance.access.checkedAt ? (
                 <MenuItem
-                  icon={<RecheckIcon className="size-4" />}
+                  icon={<Icon icon={ReloadIcon} className="size-4" />}
                   label="Check access again"
                   onClick={() => act(onCheck)}
                 />
               ) : null}
               <div className="bg-line mx-1 my-1 h-px" />
               <MenuItem
-                icon={<TrashIcon className="size-4" />}
+                icon={<Icon icon={Delete02Icon} className="size-4" />}
                 label="Remove"
                 danger
                 onClick={() => act(remove)}
