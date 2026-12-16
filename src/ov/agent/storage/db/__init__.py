@@ -2,6 +2,7 @@ from ov.agent.storage.db.clock import now_ms
 from ov.agent.storage.db.engine import DB_FILE, _begin, close, migrate, take_interrupted
 from ov.agent.storage.db.history import append_event, load_events, load_messages, save_messages
 from ov.agent.storage.db.lineage import Lineage, copy_inherited, turn_event_position
+from ov.agent.storage.db.memories import add_memory, delete_memory, list_memories, memory_chars, update_memory
 from ov.agent.storage.db.migration import DatabaseInUse, DatabaseTooOld
 from ov.agent.storage.db.preferences import (
     REASONING_LEVELS,
@@ -37,6 +38,7 @@ __all__ = [
     "DatabaseTooOld",
     "Lineage",
     "_begin",
+    "add_memory",
     "add_skill",
     "add_usage",
     "append_event",
@@ -45,14 +47,17 @@ __all__ = [
     "copy_inherited",
     "cost_report",
     "create_thread",
+    "delete_memory",
     "delete_skill",
     "delete_thread",
     "get_preferences",
     "get_thread",
     "has_provider_models",
+    "list_memories",
     "list_threads",
     "load_events",
     "load_messages",
+    "memory_chars",
     "migrate",
     "now_ms",
     "provider_models",
@@ -70,6 +75,7 @@ __all__ = [
     "thread_access",
     "thread_cost",
     "turn_event_position",
+    "update_memory",
     "update_skill",
     "update_thread",
 ]

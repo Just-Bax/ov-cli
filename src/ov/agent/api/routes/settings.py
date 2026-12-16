@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import unquote
 
 from ov import __version__
-from ov.agent import providers, skills, workspace_paths
+from ov.agent import memory, providers, skills, workspace_paths
 from ov.agent.api.handler import APP_ID, Handler, HttpError, required, route
 from ov.agent.engine.files import uploads_dir
 from ov.agent.engine.run_manager import runs
@@ -142,6 +142,23 @@ def clone_skill(_: Handler, name: str) -> dict[str, Any]:
 def delete_skill(_: Handler, name: str) -> list[dict[str, Any]]:
     skills.delete(name)
     return skills.list_skills()
+
+
+@route("GET", "/api/memories")
+def list_memories(_: Handler) -> list[dict[str, Any]]:
+    return db.list_memories()
+
+
+@route("PUT", "/api/memories/([^/]+)")
+def update_memory(h: Handler, memory_id: str) -> list[dict[str, Any]]:
+    memory.rewrite(memory_id, str(h.json().get("text", "")))
+    return db.list_memories()
+
+
+@route("DELETE", "/api/memories/([^/]+)")
+def delete_memory(_: Handler, memory_id: str) -> list[dict[str, Any]]:
+    memory.forget(memory_id)
+    return db.list_memories()
 
 
 @route("POST", "/api/uploads")

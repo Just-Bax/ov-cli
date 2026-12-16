@@ -9,6 +9,7 @@ from ov.agent.tools import (
     ddl,
     grid,
     mcp,
+    memory,
     onevizion,
     pagerduty,
     plsql,
@@ -19,7 +20,15 @@ from ov.agent.tools import (
 )
 from ov.agent.tools.base import Tool
 
-CORE_TOOLS = [*onevizion.TOOLS, *switches.TOOLS, *data_change.TOOLS, *grid.TOOLS, *thread.TOOLS, *threads.TOOLS]
+CORE_TOOLS = [
+    *onevizion.TOOLS,
+    *switches.TOOLS,
+    *data_change.TOOLS,
+    *grid.TOOLS,
+    *thread.TOOLS,
+    *threads.TOOLS,
+    *memory.TOOLS,
+]
 TOOLS = [
     *CORE_TOOLS,
     *plsql.TOOLS,
@@ -72,6 +81,7 @@ TOOL_GROUPS: list[tuple[str, str, list[str]]] = [
         _names([*pagerduty.READ_TOOLS, *pagerduty.WRITE_TOOLS]),
     ),
     ("Skills", "guides for each area", ["skill_read"]),
+    ("Memory", "facts and corrections kept across threads", _names(memory.TOOLS)),
     (
         "Threads",
         "other OV Agent threads: find and read them, start and message them, rename, pin, snooze, settle, stop "

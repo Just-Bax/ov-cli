@@ -476,6 +476,16 @@ export interface Settings {
   plsql: boolean
 }
 
+export interface MemoryItem {
+  id: string
+  text: string
+  instance: string | null
+  skill: string | null
+  threadId: string | null
+  createdAt: number
+  updatedAt: number
+}
+
 export interface SkillInfo {
   name: string
   source: 'bundled' | 'custom'

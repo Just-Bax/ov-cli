@@ -8,6 +8,7 @@ from sqlalchemy import CheckConstraint, Dialect, ForeignKey, Index, Integer, Tex
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 MAX_STEPS_LIMIT = 500
+MAX_MEMORY_CHARS = 400
 TEXT_EVENTS = "type IN ('user_message', 'agent_message')"
 
 
@@ -250,5 +251,21 @@ class Skill(Base):
     description: Mapped[str] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
     enabled: Mapped[bool] = mapped_column(Integer)
+    created_at: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[int] = mapped_column(Integer)
+
+
+class Memory(Base):
+    __tablename__ = "memory"
+    __table_args__ = (
+        CheckConstraint(f"length(text) BETWEEN 1 AND {MAX_MEMORY_CHARS}", name="text_valid"),
+        Index("memory_by_created", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    instance: Mapped[str | None] = mapped_column(Text)
+    skill: Mapped[str | None] = mapped_column(Text)
+    thread_id: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[int] = mapped_column(Integer)
     updated_at: Mapped[int] = mapped_column(Integer)

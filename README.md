@@ -505,12 +505,13 @@ narrow.
 
 In **Settings**:
 
-- **Skills** are guides for the agent. Core skills (Working Style, OneVizion Basics, OV
-  CLI and Workspace) are always in the system prompt and kept short. The rest are listed
+- **Skills** are guides for the agent. Core skills (Working Style, Writing for People,
+  OneVizion Basics, OV CLI and Workspace) are always in the system prompt and kept short. The rest are listed
   by name and when to read them, and the agent loads one with `skill_read` when a task
   needs it, so reviewing an incident reads PagerDuty and Datadog first. A skill becomes
-  core with `core: true` in its front matter. Twelve ship with `ov`: Working Style (plan,
-  ask, verify, time zones, changes), OneVizion Basics (the data model), OV CLI (the tools,
+  core with `core: true` in its front matter. Thirteen ship with `ov`: Working Style (look
+  first, ask, verify, time zones, changes), Writing for People (case comments, emails,
+  tickets and documents: short, plain, facts only), OneVizion Basics (the data model), OV CLI (the tools,
   which source to use for what depending on your privileges, API pitfalls, and how to
   query without loading an instance), Workspace, OneVizion Reference (tables, logs, forms,
   grids and rule bind variables), PL/SQL Best Practices (platform APIs instead of raw DML,
@@ -520,7 +521,10 @@ In **Settings**:
   (working a case and the case reply style), Datadog and PagerDuty (the last three tool
   skills only while set up). These bundled skills are read-only and update with `ov`;
   switch any off, or **Clone to edit** one (the copy is yours to change and the original
-  turns off), or write your own.
+  turns off), or write your own. The agent never changes skills itself.
+- **Memory** holds what the agent saved with `memory_save` to keep across threads: your
+  corrections and preferences (tied to the skill they refine) and facts about an instance.
+  Every memory is in the system prompt; edit or forget any of them here.
 - **Workspace** is one folder with your code (for example the platform repo and your
   Vizion Hub modules side by side). The agent searches, reads, edits and creates files and
   runs commands (git, builds, tests) only inside it. Add notes so it knows where things

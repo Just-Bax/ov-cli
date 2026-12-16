@@ -4,6 +4,7 @@ import datetime
 import re
 from typing import Any
 
+from ov.agent import memory
 from ov.agent import workspace as project
 from ov.agent.engine.cases import TRACKOR_HOST, WEBSITE_FIELD
 from ov.agent.instances import access as account_access
@@ -134,6 +135,8 @@ recap of caveats already given, no closing offers. Match the length to the quest
 or internal term the first time you use it.
 - Before writing text someone else reads (a case comment, email, chat message, ticket, issue, guide or \
 document), follow Writing for People.
+- When the user corrects how you work or write, or states a preference, save it with memory_save (tied to \
+the skill or instance it is about) so later threads do not repeat the mistake. Never change skills yourself.
 - Never call a tool as a placeholder (echo, where 1=0). To just answer, reply without tools.
 - The user sees only your last message of a turn; your tool calls and earlier notes are folded away. End every \
 turn with one message that stands on its own: the answer or result first, then the evidence behind it, what you \
@@ -170,7 +173,7 @@ Instance for this run: {instance or NO_INSTANCE}
 
 Signed-in instances (sign in to any other instance by using it):
 {signed_in or "none"}
-{_profile_text()}
+{_profile_text()}{memory.prompt_text()}
 # Tools by group
 
 {groups}

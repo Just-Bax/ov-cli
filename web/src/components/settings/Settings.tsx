@@ -35,6 +35,7 @@ import { AccountRow } from '@/components/integrations/parts'
 import { PROVIDER_UI } from '@/components/providers'
 import { CostSettings } from '@/components/settings/CostSettings'
 import { InstanceRow } from '@/components/settings/InstanceRow'
+import { Memory } from '@/components/settings/Memory'
 import { ProviderSettings } from '@/components/settings/ProviderSettings'
 import { Row } from '@/components/settings/Row'
 import {
@@ -760,6 +761,12 @@ export function SettingsPage({ onChange }: { onChange: () => void }) {
           hint="Instructions added to every thread. Bundled ones are read-only: switch them off or clone one to edit it. Or write your own."
         >
           <Skills />
+        </Section>
+        <Section
+          title="Memory"
+          hint="What the agent saved to remember across threads: your corrections, preferences and facts about instances. It applies from the next message."
+        >
+          <Memory />
         </Section>
         <Section
           title="Workspace"

@@ -18,6 +18,7 @@ import type {
   HealthSection,
   SectionResult,
   PagerDutyIncidentDetail,
+  MemoryItem,
   ModelInfo,
   Provider,
   PagerDutyStatus,
@@ -162,6 +163,9 @@ export const api = {
   rememberInstance: (alias: string) => post<Instance[]>('/instances/remember', { alias }),
   checkAccess: (alias: string) => post<Instance[]>('/instances/access', { alias }),
   saveSettings: (patch: Partial<Settings>) => put<Settings>('/settings', patch),
+  memories: () => request<MemoryItem[]>('/memories'),
+  updateMemory: (id: string, text: string) => put<MemoryItem[]>(`/memories/${seg(id)}`, { text }),
+  deleteMemory: (id: string) => del<MemoryItem[]>(`/memories/${seg(id)}`),
   skills: () => request<SkillInfo[]>('/skills'),
   createSkill: (draft: SkillDraft) => post<{ name: string; skills: SkillInfo[] }>('/skills', draft),
   updateSkill: (name: string, patch: Partial<SkillDraft & { enabled: boolean }>) =>
