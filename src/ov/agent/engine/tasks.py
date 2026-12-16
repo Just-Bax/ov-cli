@@ -21,6 +21,7 @@ class Task:
     started_at: int
     backgrounded_at: int | None = None
     stopped_at: int | None = None
+    waited_ms: int = 0
     finished: bool = False
     result: str = ""
     cancel: Cancel = field(default_factory=Cancel)

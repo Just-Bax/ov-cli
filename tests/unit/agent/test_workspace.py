@@ -22,6 +22,19 @@ def test_the_workspace_reads_searches_and_edits_inside_its_folder(workspace, tmp
             project.read(outside, 1, None)
 
 
+def test_ws_list_takes_brace_globs_and_starts_at_the_fixed_folder(workspace):
+    from ov.agent import workspace as project
+
+    project.write("module/sql/rules.sql", "x")
+    project.write("module/docs/readme.md", "x")
+    project.write("other/rules.sql", "x")
+
+    assert project.listing("", "module/{sql,docs}/*") == "module/sql/rules.sql\nmodule/docs/readme.md"
+    assert project.listing("module", "module/**/*.sql") == "module/sql/rules.sql"
+    assert project.listing("module", "*.sql") == "module/sql/rules.sql"
+    assert project.listing("", "missing/*.sql") == "No files match missing/*.sql."
+
+
 def test_paths_outside_the_workspace_are_flagged(workspace, tmp_path):
     from ov.agent import workspace as project
 

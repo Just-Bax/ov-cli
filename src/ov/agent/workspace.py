@@ -19,6 +19,7 @@ from ov.onevizion.client import READ_ONLY_ENV
 GIT_DIR = ".git"
 SKIPPED_DIRS = {GIT_DIR, "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".idea", ".gradle"}
 MAX_LIST_ENTRIES = 400
+GLOB_CHARS = "*?["
 MAX_MATCHES = 200
 MAX_MATCHES_PER_FILE = 50
 MAX_FILE_BYTES = 2_000_000
@@ -114,15 +115,38 @@ def listing(rel: str, pattern: str) -> str:
         more = f"\n... {len(rows) - MAX_LIST_ENTRIES} more" if len(rows) > MAX_LIST_ENTRIES else ""
         return f"{relative(folder) or '.'}:\n" + "\n".join(lines) + more
 
-    found: list[str] = []
-    for path in _files(folder):
-        rel_path = relative(path)
-        if fnmatch.fnmatch(rel_path, pattern) or fnmatch.fnmatch(path.name, pattern):
-            found.append(rel_path)
-            if len(found) >= MAX_LIST_ENTRIES:
-                break
+    base = root()
+    found: dict[str, None] = {}
+    for glob in expand_glob(pattern.replace("\\", "/")):
+        start = _walk_start(folder, base, _fixed_folder(glob))
+        if start is None:
+            continue
+
+        for path in _files(start):
+            rel_path = path.relative_to(base).as_posix()
+            if fnmatch.fnmatch(rel_path, glob) or fnmatch.fnmatch(path.name, glob):
+                found[rel_path] = None
+                if len(found) >= MAX_LIST_ENTRIES:
+                    return "\n".join(found)
 
     return "\n".join(found) or f"No files match {pattern}."
+
+
+def _walk_start(folder: Path, base: Path, fixed: str) -> Path | None:
+    for candidate in (folder / fixed, base / fixed):
+        inside = candidate == folder or folder in candidate.parents
+        if inside and candidate.is_dir():
+            return candidate
+    return None
+
+
+def _fixed_folder(glob: str) -> str:
+    fixed: list[str] = []
+    for part in glob.split("/")[:-1]:
+        if any(char in part for char in GLOB_CHARS):
+            break
+        fixed.append(part)
+    return "/".join(fixed)
 
 
 def _files(folder: Path):

@@ -187,11 +187,13 @@ def _attach_multipart(plan: RequestPlan, uploads: dict[str, Any], body: Any, bui
     if body is not None:
         raise OvError("--data and --file cannot be combined; put scalars in --field.")
     plan.files = uploads
-    plan.files.update({name: (None, _form_value(value)) for name, value in built.items()})
+    plan.files.update({name: _form_part(value) for name, value in built.items()})
 
 
-def _form_value(value: Any) -> str:
-    return json.dumps(value) if isinstance(value, (dict, list)) else str(value)
+def _form_part(value: Any) -> tuple[None, str] | tuple[None, str, str]:
+    if isinstance(value, (dict, list)):
+        return None, json.dumps(value), JSON_MEDIA
+    return None, str(value)
 
 
 def _attach_raw(plan: RequestPlan, operation: Operation, payload: Any) -> None:

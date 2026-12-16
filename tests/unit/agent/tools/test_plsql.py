@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 from helpers.agent import FakeContext
 
+from ov.agent.instances import graph
 from ov.agent.storage import db
 from ov.agent.tools import plsql
 from ov.agent.tools.base import ToolError
@@ -16,6 +17,7 @@ def executed(logged_in, monkeypatch):
     blocks: list[str] = []
     db.save_preferences({"plsql": True})
     monkeypatch.setattr(plsql, "web_session_alive", lambda alias: True)
+    monkeypatch.setattr(graph, "_written", set())
     monkeypatch.setattr(plsql, "_execute", lambda alias, block: blocks.append(block) or "1")
     return blocks
 

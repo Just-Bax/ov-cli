@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 from helpers.agent import FakeContext
 
+from ov.agent.instances import graph
 from ov.agent.tools import plsql, switches, tool_named
 from ov.agent.tools.base import ToolError
 
@@ -14,6 +15,7 @@ def executed(logged_in, monkeypatch):
     blocks: list[str] = []
     replies = {"output": SWITCHED}
     monkeypatch.setattr(plsql, "web_session_alive", lambda alias: True)
+    monkeypatch.setattr(graph, "_written", set())
     monkeypatch.setattr(plsql, "_execute", lambda alias, block: blocks.append(block) or replies["output"])
     return blocks, replies
 

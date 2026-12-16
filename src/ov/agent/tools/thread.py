@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import re
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,9 @@ MAX_WAIT_SECONDS = 1800
 DEFAULT_WAIT_EVERY_SECONDS = 30
 MIN_WAIT_EVERY_SECONDS = 10
 READ_FILE_LINES = 500
+MAX_MATCHES = 200
+DEFAULT_MATCH_CONTEXT = 2
+MAX_MATCH_CONTEXT = 20
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 BINARY_SNIFF_BYTES = 4096
 TEXT_COPY_SUFFIX = ".txt"
@@ -127,11 +131,47 @@ def _read_file(args: dict[str, Any], ctx: ToolContext) -> str:
     if b"\0" in raw[:BINARY_SNIFF_BYTES]:
         return f"Binary file {path.name} ({len(raw)} bytes); cannot be read as text."
 
-    lines = raw.decode("utf-8", "replace").split("\n")
+    lines = raw.decode("utf-8", "replace").splitlines()
+    if args.get("pattern"):
+        return clip(_matches(lines, str(args["pattern"]), args.get("context")), ctx, "matches")
+
+    if args.get("tail"):
+        count = max(1, int(args["tail"]))
+        return clip(_numbered(lines, max(1, len(lines) - count + 1), len(lines)), ctx, "file")
+
     first = max(1, int(args.get("start") or 1))
     last = min(len(lines), int(args.get("end") or first + READ_FILE_LINES - 1))
     tail = f"\n... ({len(lines)} lines)" if last < len(lines) else ""
     return clip("\n".join(lines[first - 1 : last]) + tail, ctx, "file")
+
+
+def _numbered(lines: list[str], first: int, last: int) -> str:
+    return "\n".join(f"{number}: {lines[number - 1]}" for number in range(first, last + 1))
+
+
+def _matches(lines: list[str], pattern: str, context: Any) -> str:
+    try:
+        wanted = re.compile(pattern, re.IGNORECASE)
+    except re.error as exc:
+        raise ToolError(f"pattern is not a valid regular expression: {exc}") from None
+
+    around = min(max(int(DEFAULT_MATCH_CONTEXT if context is None else context), 0), MAX_MATCH_CONTEXT)
+    hits = [number for number, line in enumerate(lines, 1) if wanted.search(line)]
+    if not hits:
+        return f"No line matches {pattern!r} ({len(lines)} lines)."
+
+    shown = hits[:MAX_MATCHES]
+    blocks: list[tuple[int, int]] = []
+    for number in shown:
+        first, last = max(1, number - around), min(len(lines), number + around)
+        if blocks and first <= blocks[-1][1] + 1:
+            blocks[-1] = (blocks[-1][0], last)
+        else:
+            blocks.append((first, last))
+
+    body = "\n--\n".join(_numbered(lines, first, last) for first, last in blocks)
+    more = f"\n... {len(hits) - MAX_MATCHES} more matches; narrow the pattern" if len(hits) > MAX_MATCHES else ""
+    return f"{len(hits)} matching lines of {len(lines)}:\n{body}{more}"
 
 
 def _text_arg(args: dict[str, Any], key: str, ctx: ToolContext) -> str:
@@ -312,11 +352,16 @@ TOOLS = [
     Tool(
         "run_read",
         "Read a file from this run's folder: attachments the user sent, files saved with "
-        "ov --out, and spilled tool output. Images are shown to you; emails are expanded to text.",
+        "ov --out, exports and spilled tool output. Images are shown to you; emails are expanded to text. "
+        "Use pattern to find lines (with line numbers and context) and tail for the last lines, instead of "
+        "searching these files with commands.",
         {
             "path": string_param("Path relative to the run folder, or an attachment name"),
             "start": int_param("First line, 1-based"),
             "end": int_param("Last line"),
+            "pattern": string_param("Regular expression, case-insensitive: return only matching lines"),
+            "context": int_param(f"Lines around each match, default {DEFAULT_MATCH_CONTEXT}"),
+            "tail": int_param("Return only this many last lines"),
         },
         ["path"],
         lambda a: f"read {a.get('path')}",

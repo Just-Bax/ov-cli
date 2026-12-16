@@ -382,3 +382,34 @@ def test_a_tool_that_is_not_offered_cannot_be_called_by_name(logged_in, monkeypa
 
     call = {"id": "c1", "type": "function", "function": {"name": "ov_plsql", "arguments": '{"block": "x"}'}}
     assert run.call_tool(call) == "Error: ov_plsql is not available in this thread right now."
+
+
+def test_a_tool_card_tells_waiting_for_the_user_apart_from_running(logged_in, monkeypatch):
+    from ov.agent.instances import graph
+    from ov.agent.tools import plsql
+
+    monkeypatch.setattr("ov.agent.integrations.copilot.stream_chat", lambda *a, **k: StreamResult(text="Done."))
+    monkeypatch.setattr("ov.agent.integrations.copilot.supports_vision", lambda _: True)
+    monkeypatch.setattr(plsql, "web_session_alive", lambda alias: True)
+    monkeypatch.setattr(plsql, "_execute", lambda alias, block: "7\t1\t1\tsftp")
+    monkeypatch.setattr(graph, "_written", set())
+    run = _run_with_access("ask")
+    wait_done(run)
+
+    arguments = '{"action": "disable", "ids": [7], "instance": "acme"}'
+    call = {"id": new_id(), "type": "function", "function": {"name": "ov_module", "arguments": arguments}}
+    thread = threading.Thread(target=run.call_tool, args=(call,))
+    thread.start()
+    wait_for(lambda: run.state["questions"])
+    threading.Event().wait(0.05)
+    run.answer(run.state["questions"][0]["id"], ["Approve"])
+    thread.join(5)
+
+    (card,) = [t for t in run.state["tools"] if t["id"] == call["id"]]
+    assert card["status"] == "ok" and card["waitedMs"] >= 50 and card["ms"] >= card["waitedMs"]
+
+
+def _run_with_access(access):
+    from ov.agent.engine.run_manager import runs
+
+    return runs.create({"access": access, "prompt": "hi", "instance": "acme"}, "copilot", "test-model")

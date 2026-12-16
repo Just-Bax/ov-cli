@@ -126,6 +126,8 @@ class EventsMixin:
                 status_feed.publish({"kind": "meta", "id": self.id})
             elif kind == "access":
                 db.update_thread(self.id, access=event["access"])
+            elif kind == "user_message":
+                self._skipped_logins.clear()
 
             for channel in self._listeners:
                 channel.put(stored)

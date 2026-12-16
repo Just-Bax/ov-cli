@@ -189,6 +189,8 @@ class ToolsMixin:
         done = {**task.tool, "status": status, "ms": db.now_ms() - task.started_at, "output": output[:limit]}
         if task.stopped_at is not None:
             done["stoppedAt"] = task.stopped_at
+        if task.waited_ms:
+            done["waitedMs"] = task.waited_ms
 
         self.emit({"type": "tool", "tool": done})
 

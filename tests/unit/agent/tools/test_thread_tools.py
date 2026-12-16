@@ -51,3 +51,32 @@ def test_a_change_card_takes_only_known_object_types(tmp_path):
     tool_named("ov_propose").handler({**card, "entity_type": "DB Package", "entity_id": "12414"}, ctx)
     shown = ctx.events[-1]["change"]
     assert shown["entityType"] == "db package" and shown["link"].endswith("/admin/dbpackage/Form.do?id=12414")
+
+
+def test_run_read_finds_lines_with_context_and_reads_the_end(tmp_path):
+    from ov.agent.tools import tool_named
+    from ov.agent.tools.base import ToolError
+
+    lines = [f"line {n}" for n in range(1, 21)]
+    lines[4], lines[6], lines[17] = "RULE_ID 5", "RULE_ID 7", "rule_id 18"
+    (tmp_path / "export.xml").write_text("\n".join(lines), encoding="utf-8")
+    read = tool_named("run_read").handler
+    ctx = FakeContext(tmp_path)
+
+    found = read({"path": "export.xml", "pattern": "rule_id", "context": 1}, ctx)
+    assert found.splitlines() == [
+        "3 matching lines of 20:",
+        "4: line 4",
+        "5: RULE_ID 5",
+        "6: line 6",
+        "7: RULE_ID 7",
+        "8: line 8",
+        "--",
+        "17: line 17",
+        "18: rule_id 18",
+        "19: line 19",
+    ]
+    assert read({"path": "export.xml", "tail": 2}, ctx) == "19: line 19\n20: line 20"
+    assert read({"path": "export.xml", "pattern": "nothing"}, ctx) == "No line matches 'nothing' (20 lines)."
+    with pytest.raises(ToolError, match="not a valid regular expression"):
+        read({"path": "export.xml", "pattern": "("}, ctx)

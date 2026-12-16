@@ -14,6 +14,8 @@ from ov.core.errors import EXIT_IN_USE, OvError
 
 LAST_COMMIT_FOR_OLDER = "e4ab0e9"
 MIGRATIONS_DIR = Path(__file__).parent.parent / "migrations"
+BACKUP_NAME = "agent.{revision}.bak.db"
+BACKUP_FILES = "agent.*.bak.db*"
 
 
 class DatabaseTooOld(OvError):
@@ -40,10 +42,21 @@ def _alembic_config() -> Config:
     return config
 
 
-def _backup(path: Path, revision: str) -> None:
-    target = path.with_name(f"agent.{revision}.bak.db")
-    with sqlite3.connect(path) as source, sqlite3.connect(target) as copy:
+def _backup(path: Path, revision: str) -> Path:
+    target = path.with_name(BACKUP_NAME.format(revision=revision))
+    source, copy = sqlite3.connect(path), sqlite3.connect(target)
+    try:
         source.backup(copy)
+    finally:
+        source.close()
+        copy.close()
+    return target
+
+
+def _prune_backups(path: Path, keep: Path) -> None:
+    for old in path.parent.glob(BACKUP_FILES):
+        if old != keep:
+            old.unlink()
 
 
 def _ensure_alone(path: Path) -> None:
@@ -85,8 +98,9 @@ def migrate_engine(engine: Engine, path: Path) -> bool:
         raise DatabaseTooOld(current)
 
     _ensure_alone(path)
-    _backup(path, current)
+    backup = _backup(path, current)
     _upgrade(engine, config)
+    _prune_backups(path, backup)
     return True
 
 

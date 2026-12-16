@@ -44,6 +44,9 @@ def test_a_new_database_is_created_from_the_models_at_head(ov_home, monkeypatch)
 
 def test_the_oldest_supported_database_migrates_to_exactly_the_model_schema(ov_home, monkeypatch):
     migrated = _database(ov_home / "old", monkeypatch, OLDEST_SCHEMA)
+    stale = [migrated.with_name("agent.0019.bak.db"), migrated.with_name("agent.0019.bak.db-wal")]
+    for path in stale:
+        path.write_bytes(b"old")
     db.migrate()
     db.close()
 
@@ -53,6 +56,7 @@ def test_the_oldest_supported_database_migrates_to_exactly_the_model_schema(ov_h
 
     assert _schema(migrated) == _schema(ov_home / "fresh" / "agent" / "agent.db")
     assert (ov_home / "old" / "agent" / "agent.0020.bak.db").exists()
+    assert not any(path.exists() for path in stale)
 
 
 def _ids_by_title() -> dict[str, str]:

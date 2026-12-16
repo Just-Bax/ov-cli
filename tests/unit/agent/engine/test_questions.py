@@ -186,3 +186,26 @@ def test_a_web_sign_in_takes_no_api_token(logged_in, monkeypatch):
     run.emit({"type": "login", "login": {**prompt, "need": "web", "keepToken": True}})
     with pytest.raises(RunError, match="needs the browser"):
         run.login("login_1", skip=False, token="A:B")
+
+
+def test_a_skipped_sign_in_is_not_asked_again_until_the_user_writes(logged_in, monkeypatch):
+    monkeypatch.setattr("ov.agent.engine.run.Run.begin", lambda self, data: None)
+    from ov.agent.engine.run_manager import runs
+
+    run = runs.create({"access": "read", "prompt": "x"}, "copilot", "m")
+    holder: list = []
+    thread = threading.Thread(target=lambda: holder.append(run.require_login("acme.example")))
+    thread.start()
+    wait_for(lambda: run.state["logins"])
+    run.login(run.state["logins"][0]["id"], skip=True)
+    thread.join(2)
+
+    assert holder == [False]
+    assert run.require_login("acme.example") is False and len(run.state["logins"]) == 1
+
+    run.emit({"type": "user_message", "message": {"id": new_id(), "role": "user", "text": "ok", "ts": 1, "files": []}})
+    again = threading.Thread(target=lambda: holder.append(run.require_login("acme.example")))
+    again.start()
+    wait_for(lambda: len(run.state["logins"]) == 2)
+    run.login(run.state["logins"][1]["id"], skip=True)
+    again.join(2)

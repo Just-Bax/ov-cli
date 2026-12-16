@@ -128,6 +128,15 @@ def test_a_file_upload_becomes_multipart(spec, tmp_path):
     assert plan.files["file"][0] == "data.csv"
 
 
+def test_json_fields_beside_a_file_are_sent_as_json_parts(spec, tmp_path):
+    path = tmp_path / "export.xml"
+    path.write_bytes(b"<x/>")
+    operation = spec.find("users:create-user")
+    plan = build_plan(operation, {}, files=[f"file=@{path}"], fields=['components:=[{"id": 1}]', "note=hi"])
+    assert plan.files["components"] == (None, '[{"id": 1}]', "application/json")
+    assert plan.files["note"] == (None, "hi")
+
+
 def test_a_non_json_content_type_sends_data_verbatim():
     operation = Operation(name="request", tag="raw", method="POST", path="/v3/x/search")
     condition = 'greater(C_CREATED_AT, "2026-04-01T00:00:00")'

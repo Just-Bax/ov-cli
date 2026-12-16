@@ -6,6 +6,7 @@ from typing import Any
 from ov.agent.engine.run_common import RunError
 from ov.agent.instances.ovproc import login as ov_login
 from ov.agent.instances.ovproc import signed_in_row, url_for
+from ov.agent.storage import db
 from ov.agent.tools.base import APPROVE, REJECT, Approval
 from ov.core.ids import new_id
 from ov.onevizion.session import STATIC_MODES
@@ -76,12 +77,16 @@ class QuestionsMixin:
         if first:
             self._set_status("waiting")
 
+        started = db.now_ms()
         try:
             event.wait()
         finally:
             with self._lock:
                 self._waits -= 1
                 last = self._waits == 0
+                task = self._tasks.get(getattr(self._local, "tool", None))
+                if task is not None:
+                    task.waited_ms += db.now_ms() - started
 
         self.cancel.check()
         if last:
@@ -89,6 +94,9 @@ class QuestionsMixin:
 
     def require_login(self, host: str, tenant: str = "", web: bool = False) -> bool:
         with self._lock:
+            if (host, tenant, web) in self._skipped_logins:
+                return False
+
             existing = next(
                 (
                     item
@@ -133,6 +141,10 @@ class QuestionsMixin:
             raise RunError("No such login prompt.")
 
         if skip:
+            with self._lock:
+                self._skipped_logins.add(
+                    (prompt["instance"], prompt.get("tenant") or "", prompt.get("need") == WEB_NEED)
+                )
             self.emit({"type": "login", "login": {**prompt, "state": "skipped"}})
             self._resolve_login(login_id, False)
             return {"ok": False, "message": "Skipped"}

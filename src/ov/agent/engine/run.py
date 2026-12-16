@@ -67,6 +67,8 @@ class Run(
     _compacting: dict[str, Any] | None
     _stable: BranchPoint | None
     _vague_title: str | None
+    _logins: dict[str, tuple[threading.Event, list[bool]]]
+    _skipped_logins: set[tuple[str, str, bool]]
 
     def __init__(self, run_id: str, state: dict[str, Any], seq: int, threads: ThreadDesk) -> None:
         self.id, self.state, self.seq, self.threads = run_id, state, seq, threads
@@ -86,7 +88,7 @@ class Run(
         self._queue: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
         self._steers: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
         self._questions: dict[str, tuple[threading.Event, list[tuple[list[str], str]]]] = {}
-        self._logins: dict[str, tuple[threading.Event, list[bool]]] = {}
+        self._logins, self._skipped_logins = {}, set()
         self._busy, self.finished = False, False
         self._vague_title, self._first_turn_over = None, False
         self._streaming: str | None = None
