@@ -61,7 +61,7 @@ export function EditableTitle({
       }}
       onBlur={() => commit()}
       className={cn(
-        'border-brand text-fg squircle w-full min-w-0 rounded-full border bg-white px-3 outline-none',
+        'border-brand text-fg w-full min-w-0 rounded-full border bg-white px-3 outline-none',
         inputClassName,
       )}
     />

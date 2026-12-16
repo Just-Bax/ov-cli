@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Key01Icon, LinkSquare02Icon } from '@hugeicons/core-free-icons'
+import { ArrowSquareOut as ArrowTopRightOnSquareIcon, Key as KeyIcon } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import type { Instance } from '@shared/types.ts'
 import { Button } from '@/components/common/ui'
@@ -71,20 +70,20 @@ export function InstanceChips({ instances }: { instances: string[] }) {
         {latest.host}
         {latest.found?.tenant ? <span className="text-faint">/ {latest.found.tenant}</span> : null}
         {several ? (
-          <span className="bg-raised text-muted squircle rounded-full px-1.5 text-[11px] font-medium tabular-nums">
+          <span className="bg-raised text-muted rounded-full px-1.5 text-[11px] font-medium tabular-nums">
             +{rows.length - 1}
           </span>
         ) : null}
       </button>
       {open ? (
-        <div className="border-line animate-pop corner-16 absolute top-full left-0 z-40 mt-2 w-[360px] max-w-[calc(100vw-32px)] border bg-white p-1.5 text-[12.5px] shadow-[0_6px_20px_rgba(38,50,56,0.14)]">
+        <div className="border-line animate-pop absolute top-full left-0 z-40 mt-2 w-[360px] max-w-[calc(100vw-32px)] rounded-2xl border bg-white p-1.5 text-[12.5px] shadow-[0_6px_20px_rgba(38,50,56,0.14)]">
           {several ? (
             <div className="text-muted px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium">
               {rows.length} instances in this thread
             </div>
           ) : null}
           {rows.map((row, index) => (
-            <div key={row.key} className="corner-12 flex items-start gap-2.5 px-2.5 py-2">
+            <div key={row.key} className="flex items-start gap-2.5 rounded-xl px-2.5 py-2">
               <span className={cn('mt-[5px] size-2 shrink-0 rounded-full', STATE_DOT[row.state])} />
               <div className="min-w-0 flex-1">
                 <div className="text-fg font-medium break-all">{row.host}</div>
@@ -103,7 +102,7 @@ export function InstanceChips({ instances }: { instances: string[] }) {
                     setSignIn({ url: row.url, host: row.host, tenant: row.found?.tenant })
                   }
                 >
-                  <Icon icon={Key01Icon} className="size-3.5" /> Sign in
+                  <KeyIcon className="size-3.5" /> Sign in
                 </Button>
               ) : null}
               <a
@@ -111,9 +110,9 @@ export function InstanceChips({ instances }: { instances: string[] }) {
                 target="_blank"
                 rel="noreferrer"
                 title="Open in a new tab"
-                className="text-muted hover:text-brand-strong hover:bg-raised squircle -mt-1 flex size-7 shrink-0 items-center justify-center rounded-full"
+                className="text-muted hover:text-brand-strong hover:bg-raised -mt-1 flex size-7 shrink-0 items-center justify-center rounded-full"
               >
-                <Icon icon={LinkSquare02Icon} className="size-4" />
+                <ArrowTopRightOnSquareIcon className="size-4" />
               </a>
             </div>
           ))}

@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { MapsIcon, RefreshIcon } from '@hugeicons/core-free-icons'
+import { ArrowsClockwise as ArrowPathIcon, MapTrifold as MapIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { ActionsSkeleton, useSkeleton } from '@/components/common/skeletons'
 import { Button, EmptyState, IconBadge, Select, Shimmer } from '@/components/common/ui'
@@ -23,13 +22,13 @@ function MapState({
 }) {
   return (
     <EmptyState
-      badge={<IconBadge icon={MapsIcon} size="lg" />}
+      badge={<IconBadge icon={MapIcon} size="lg" />}
       title={building ? <Shimmer>Reading the configuration</Shimmer> : 'No map yet'}
       error={error}
       action={
         building ? null : (
           <Button variant="primary" disabled={!canBuild} onClick={onBuild}>
-            <Icon icon={MapsIcon} className="size-3.5" /> Build map
+            <MapIcon className="size-3.5" /> Build map
           </Button>
         )
       }
@@ -90,7 +89,7 @@ export function GraphActions({ state }: { state: InstanceGraphState }) {
           disabled={!state.alias || state.building}
           onClick={() => void state.build()}
         >
-          <Icon icon={RefreshIcon} className="size-3.5" />
+          <ArrowPathIcon className="size-3.5" />
           Rebuild
         </Button>
       ) : null}

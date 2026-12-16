@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Settings01Icon } from '@hugeicons/core-free-icons'
+import { GearSix as Cog6ToothIcon } from '@phosphor-icons/react'
 import { Skeleton } from '@/components/common/ui'
 import { AccountButton, type SidebarAccount } from '@/components/layout/AccountMenu'
 import { cn } from '@/lib/cn'
@@ -52,13 +51,13 @@ export function SidebarFooter({
         aria-label="Settings"
         title="Settings"
         className={cn(
-          'squircle flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
+          'flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
           onSettings
             ? 'bg-brand-soft text-brand-strong'
             : 'text-muted hover:bg-canvas hover:text-fg',
         )}
       >
-        <Icon icon={Settings01Icon} className="size-[18px]" />
+        <Cog6ToothIcon className="size-[18px]" />
       </a>
     </div>
   )

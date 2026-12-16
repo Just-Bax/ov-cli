@@ -1,13 +1,12 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  Add01Icon,
-  ArrowDown01Icon,
-  Copy01Icon,
-  Delete02Icon,
-  Folder01Icon,
-  Search01Icon,
-  Tick02Icon,
-} from '@hugeicons/core-free-icons'
+  CaretDown as CaretDownIcon,
+  Check as CheckIcon,
+  CopySimple as CopyIcon,
+  Folder as FolderIcon,
+  MagnifyingGlass as MagnifyingGlassIcon,
+  Plus as PlusIcon,
+  Trash as TrashIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { SkillInfo, Status } from '@shared/types.ts'
 import { dialog } from '@/components/common/Dialog'
@@ -144,10 +143,7 @@ function Preferences() {
           className="text-muted hover:text-fg flex w-full items-center gap-1.5 px-5 py-3 text-[12.5px] font-medium transition-colors"
         >
           Advanced
-          <Icon
-            icon={ArrowDown01Icon}
-            className={cn('size-3 transition-transform', advanced && 'rotate-180')}
-          />
+          <CaretDownIcon className={cn('size-3 transition-transform', advanced && 'rotate-180')} />
         </button>
         {advanced ? (
           <div className="border-line border-t">
@@ -215,8 +211,8 @@ function Instances() {
   return (
     <Card className="overflow-hidden">
       <div className="border-line flex items-center gap-2 border-b px-5 py-2.5">
-        <label className="border-line-strong focus-within:border-brand squircle flex h-9 flex-1 items-center gap-2 rounded-full border bg-white px-3.5">
-          <Icon icon={Search01Icon} className="text-faint size-3.5" />
+        <label className="border-line-strong focus-within:border-brand flex h-9 flex-1 items-center gap-2 rounded-full border bg-white px-3.5">
+          <MagnifyingGlassIcon className="text-faint size-3.5" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -238,7 +234,7 @@ function Instances() {
                   <Skeleton className="h-3 w-28" />
                   <Skeleton className="h-2.5 w-48" />
                 </div>
-                <Skeleton className="squircle h-6 w-20 rounded-full" />
+                <Skeleton className="h-6 w-20 rounded-full" />
               </div>
             ))
           : shown.map((i) => {
@@ -408,7 +404,7 @@ function Skills() {
                 type="button"
                 onClick={() => select(s.name)}
                 className={cn(
-                  'squircle flex h-9 w-full items-center gap-2.5 rounded-full px-3.5 text-left text-[13px] font-medium transition-colors',
+                  'flex h-9 w-full items-center gap-2.5 rounded-full px-3.5 text-left text-[13px] font-medium transition-colors',
                   on
                     ? 'bg-brand-soft text-brand-strong'
                     : s.enabled
@@ -435,11 +431,11 @@ function Skills() {
             type="button"
             onClick={() => select(NEW)}
             className={cn(
-              'text-brand-strong squircle flex h-9 w-full items-center gap-2.5 rounded-full px-3.5 text-[13px] font-medium transition-colors',
+              'text-brand-strong flex h-9 w-full items-center gap-2.5 rounded-full px-3.5 text-[13px] font-medium transition-colors',
               creating ? 'bg-brand-soft' : 'hover:bg-canvas',
             )}
           >
-            <Icon icon={Add01Icon} className="size-3.5" /> New skill
+            <PlusIcon className="size-3.5" /> New skill
           </button>
         </div>
       </div>
@@ -468,7 +464,7 @@ function Skills() {
             ) : null}
           </div>
           {!editable && current ? (
-            <div className="bg-raised text-text corner-16 px-3.5 py-2.5 text-[12.5px] leading-relaxed">
+            <div className="bg-raised text-text rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-relaxed">
               {current.description || 'No description.'}
             </div>
           ) : null}
@@ -510,7 +506,7 @@ function Skills() {
                 disabled={saving}
                 onClick={() => void clone(current)}
               >
-                <Icon icon={Copy01Icon} className="size-3.5" />
+                <CopyIcon className="size-3.5" />
                 Clone to edit
               </Button>
             ) : (
@@ -521,7 +517,7 @@ function Skills() {
                 disabled={!dirty || saving}
                 onClick={() => void save()}
               >
-                <Icon icon={Tick02Icon} className="size-3.5" />
+                <CheckIcon className="size-3.5" />
                 {creating ? 'Create' : 'Save'}
               </Button>
             )}
@@ -531,7 +527,7 @@ function Skills() {
                 variant="ghost"
                 onClick={() => void remove(current).catch(reportError)}
               >
-                <Icon icon={Delete02Icon} className="size-3.5" /> Delete
+                <TrashIcon className="size-3.5" /> Delete
               </Button>
             ) : null}
             <span className="text-faint ml-auto text-[12px]">
@@ -572,7 +568,7 @@ function Workspace() {
   return (
     <Card className="space-y-3 p-5">
       <div className="flex items-center gap-2">
-        <Icon icon={Folder01Icon} className="text-muted size-4 shrink-0" />
+        <FolderIcon className="text-muted size-4 shrink-0" />
         <Input
           className="flex-1 font-mono text-[12.5px]"
           value={folder}
@@ -597,7 +593,7 @@ function Workspace() {
           disabled={!dirty || saving}
           onClick={() => void save()}
         >
-          <Icon icon={Tick02Icon} className="size-3.5" /> Save
+          <CheckIcon className="size-3.5" /> Save
         </Button>
         {error ? <span className="text-danger text-[12px]">{error}</span> : null}
       </div>
@@ -667,7 +663,7 @@ function Profile() {
           disabled={!dirty || !named || saving}
           onClick={() => void save()}
         >
-          <Icon icon={Tick02Icon} className="size-3.5" /> Save
+          <CheckIcon className="size-3.5" /> Save
         </Button>
         {named ? null : (
           <span className="text-danger text-[12px]">Your full name is required.</span>

@@ -1,5 +1,8 @@
-import { Icon } from '@/components/common/Icon'
-import { ArrowDown01Icon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import {
+  Check as CheckIcon,
+  CaretDown as ChevronDownIcon,
+  MagnifyingGlass as MagnifyingGlassIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/cn'
@@ -20,10 +23,10 @@ const MENU_GAP = 4
 const MENU_MIN_WIDTH = 180
 
 const TRIGGER: Record<Variant, string> = {
-  chip: 'h-7 rounded-full squircle bg-brand-chip px-2.5 text-[12px] font-medium text-brand-strong hover:bg-brand hover:text-white',
+  chip: 'h-7 rounded-full bg-brand-chip px-2.5 text-[12px] font-medium text-brand-strong hover:bg-brand hover:text-white',
   field:
-    'h-9 w-full rounded-full squircle border border-line-strong bg-white px-3.5 text-[13px] text-fg hover:border-brand',
-  plain: 'h-8 rounded-full squircle bg-raised px-3 text-[12px] font-medium text-text hover:bg-line',
+    'h-9 w-full rounded-full border border-line-strong bg-white px-3.5 text-[13px] text-fg hover:border-brand',
+  plain: 'h-8 rounded-full bg-raised px-3 text-[12px] font-medium text-text hover:bg-line',
 }
 
 export function Dropdown({
@@ -156,8 +159,7 @@ export function Dropdown({
         >
           {current?.label ?? placeholder}
         </span>
-        <Icon
-          icon={ArrowDown01Icon}
+        <ChevronDownIcon
           className={cn('size-3.5 shrink-0 opacity-70 transition-transform', open && 'rotate-180')}
         />
       </button>
@@ -172,11 +174,11 @@ export function Dropdown({
                 bottom: pos.up ? window.innerHeight - pos.top : undefined,
                 minWidth: Math.max(pos.minWidth, MENU_MIN_WIDTH),
               }}
-              className="border-line-strong/70 animate-pop corner-16 fixed z-[200] max-w-[360px] overflow-hidden border bg-white p-1.5 shadow-[var(--shadow-large)]"
+              className="border-line-strong/70 animate-pop fixed z-[200] max-w-[360px] overflow-hidden rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
             >
               {showSearch ? (
-                <div className="border-line-strong squircle mb-1 flex h-8 items-center gap-1.5 rounded-full border bg-white px-3">
-                  <Icon icon={Search01Icon} className="text-faint size-3.5" />
+                <div className="border-line-strong mb-1 flex h-8 items-center gap-1.5 rounded-full border bg-white px-3">
+                  <MagnifyingGlassIcon className="text-faint size-3.5" />
                   <input
                     autoFocus
                     value={query}
@@ -198,7 +200,7 @@ export function Dropdown({
                     onMouseEnter={() => setActive(i)}
                     onClick={() => pick(o)}
                     className={cn(
-                      'squircle flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-left text-[12.5px]',
+                      'flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-left text-[12.5px]',
                       i === active ? 'bg-brand-soft text-brand-strong' : 'text-fg',
                     )}
                   >
@@ -207,8 +209,7 @@ export function Dropdown({
                     <span className="text-faint min-w-0 flex-1 truncate text-right text-[11px]">
                       {o.hint}
                     </span>
-                    <Icon
-                      icon={Tick02Icon}
+                    <CheckIcon
                       className={cn(
                         'text-brand size-3.5 shrink-0',
                         o.value !== value && 'invisible',

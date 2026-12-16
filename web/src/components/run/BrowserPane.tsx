@@ -1,11 +1,11 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowShrinkIcon,
-  BrowserIcon,
-  Cancel01Icon,
-  ShieldAlertIcon,
-  UnavailableIcon,
-} from '@hugeicons/core-free-icons'
+  Browser as BrowserIcon,
+  ArrowsIn as HideIcon,
+  Cursor as CursorIcon,
+  Prohibit as ProhibitIcon,
+  ShieldWarning as ShieldWarningIcon,
+  X as CloseIcon,
+} from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import type {
   Access,
@@ -30,10 +30,8 @@ const CARD_GAP_PX = 16
 const CHAT_CARD_WIDTH_PX = 440
 const CARD_SHADOW = 'shadow-[0_20px_60px_rgba(38,50,56,0.3)]'
 const PERCENT = 100
-const POINTER_PATH =
-  'M220.49,207.8,207.8,220.49a12,12,0,0,1-17,0l-56.57-56.57L115,214.08l-.13.33A15.84,15.84,0,0,1,100.26,224l-.78,0a15.82,15.82,0,0,1-14.41-11L32.8,52.92A15.95,15.95,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.33.13-50.16,19.27,56.57,56.56A12,12,0,0,1,220.49,207.8Z'
 
-export const CARD_CLASS = `fixed overflow-hidden corner-22 bg-white ${CARD_SHADOW}`
+export const CARD_CLASS = `fixed overflow-hidden rounded-2xl bg-white ${CARD_SHADOW}`
 export const CHAT_CARD_STYLE = {
   top: CARD_GAP_PX,
   bottom: CARD_GAP_PX,
@@ -75,14 +73,10 @@ function Pointer({ pointer, size }: { pointer: BrowserPointer; size: FrameSize }
         key={pointer.press ? pointer.step : 'still'}
         className={cn('block origin-top-left', pointer.press && 'animate-cursor-press')}
       >
-        <svg
-          viewBox="0 0 256 256"
-          fill="currentColor"
-          aria-hidden="true"
+        <CursorIcon
+          weight="fill"
           className="text-brand-strong size-6 -translate-x-[3px] -translate-y-[2px] stroke-white [stroke-width:16] [paint-order:stroke]"
-        >
-          <path d={POINTER_PATH} />
-        </svg>
+        />
       </span>
     </div>
   )
@@ -102,11 +96,11 @@ function Caption({ tool, access }: { tool: ToolActivity | undefined; access: Acc
         key={`${tool.id}-${tool.status}`}
         title={tool.verdict?.reason}
         className={cn(
-          'animate-fade-up squircle flex max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] text-white shadow-[0_6px_20px_rgba(38,50,56,0.3)]',
+          'animate-fade-up flex max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] text-white shadow-[0_6px_20px_rgba(38,50,56,0.3)]',
           blocked ? 'bg-danger' : 'bg-[#263238]/85',
         )}
       >
-        {blocked ? <Icon icon={UnavailableIcon} className="size-3.5 shrink-0" /> : null}
+        {blocked ? <ProhibitIcon className="size-3.5 shrink-0" /> : null}
         {blocked ? (
           <span className="truncate">Blocked: {tool.label}</span>
         ) : (
@@ -117,7 +111,7 @@ function Caption({ tool, access }: { tool: ToolActivity | undefined; access: Acc
         {tool.verdict ? (
           <span
             className={cn(
-              'squircle shrink-0 rounded-full px-1.5 text-[11px] font-medium',
+              'shrink-0 rounded-full px-1.5 text-[11px] font-medium',
               change ? 'bg-warn text-white' : 'bg-white/15',
             )}
           >
@@ -155,7 +149,7 @@ function Waiting({ runId, waitId, since }: { runId: string; waitId: number; sinc
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-6">
-      <div className="animate-fade-up squircle pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-[#263238]/85 py-1 pr-1 pl-3.5 text-[12.5px] text-white shadow-[0_6px_20px_rgba(38,50,56,0.3)]">
+      <div className="animate-fade-up pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-[#263238]/85 py-1 pr-1 pl-3.5 text-[12.5px] text-white shadow-[0_6px_20px_rgba(38,50,56,0.3)]">
         <Shimmer tone="light" className="truncate">
           Waiting for the page to load
         </Shimmer>
@@ -166,7 +160,7 @@ function Waiting({ runId, waitId, since }: { runId: string; waitId: number; sinc
           type="button"
           onClick={stop}
           disabled={stopping}
-          className="squircle h-7 shrink-0 rounded-full bg-white/15 px-3 text-[12px] font-medium transition-colors hover:bg-white/25 disabled:opacity-60"
+          className="h-7 shrink-0 rounded-full bg-white/15 px-3 text-[12px] font-medium transition-colors hover:bg-white/25 disabled:opacity-60"
         >
           {stopping ? 'Stopping' : 'Stop waiting'}
         </button>
@@ -197,7 +191,7 @@ function Tabs({ runId, tabs }: { runId: string; tabs: BrowserTab[] }) {
         <div
           key={tab.index}
           className={cn(
-            'group squircle flex h-7 max-w-56 min-w-0 shrink-0 items-center rounded-full text-[12px] transition-colors',
+            'group flex h-7 max-w-56 min-w-0 shrink-0 items-center rounded-full text-[12px] transition-colors',
             tab.active ? 'bg-brand-soft text-fg' : 'text-muted hover:bg-raised',
           )}
         >
@@ -216,9 +210,9 @@ function Tabs({ runId, tabs }: { runId: string; tabs: BrowserTab[] }) {
             aria-label={`Close ${tabName(tab)}`}
             title="Close this tab"
             onClick={() => act(tab.index, true)}
-            className="text-faint hover:text-fg squircle mr-1 flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-white"
+            className="text-faint hover:text-fg mr-1 flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-white"
           >
-            <Icon icon={Cancel01Icon} className="size-3" />
+            <CloseIcon className="size-3" />
           </button>
         </div>
       ))}
@@ -262,7 +256,7 @@ function PageDialog({
           e.preventDefault()
           answer(true)
         }}
-        className="animate-pop corner-22 h-fit w-full max-w-[420px] bg-white p-4 shadow-[0_12px_40px_rgba(38,50,56,0.3)]"
+        className="animate-pop h-fit w-full max-w-[420px] rounded-xl bg-white p-4 shadow-[0_12px_40px_rgba(38,50,56,0.3)]"
       >
         <div className="text-fg text-[13.5px] font-semibold">
           {instance} &middot; {DIALOG_TITLES[dialog.kind]}
@@ -275,7 +269,7 @@ function PageDialog({
             autoFocus
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="border-line focus:border-brand corner-10 mt-3 h-8 w-full border px-2.5 text-[13px] outline-none"
+            className="border-line focus:border-brand mt-3 h-8 w-full rounded-lg border px-2.5 text-[13px] outline-none"
           />
         ) : null}
         <div className="mt-3.5 flex justify-end gap-1.5">
@@ -302,18 +296,18 @@ function Approval({ runId, question }: { runId: string; question: ApprovalQuesti
         role="dialog"
         aria-modal="true"
         aria-label="Approve this change"
-        className="animate-pop corner-22 w-full max-w-[440px] bg-white shadow-[0_20px_60px_rgba(38,50,56,0.3)]"
+        className="animate-pop w-full max-w-[440px] rounded-2xl bg-white shadow-[0_20px_60px_rgba(38,50,56,0.3)]"
       >
         <div className="flex items-start gap-3.5 px-5 pt-5">
           <span className="bg-warn-soft text-warn flex size-10 shrink-0 items-center justify-center rounded-full">
-            <Icon icon={ShieldAlertIcon} className="size-5" />
+            <ShieldWarningIcon className="size-5" />
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="text-fg text-[15px] font-semibold">Approve this change?</div>
             <div className="text-text mt-0.5 text-[13px]">{question.question}</div>
           </div>
         </div>
-        <pre className="bg-raised text-fg corner-12 mx-5 mt-3.5 max-h-40 scrollbar-thin overflow-auto px-3 py-2 font-mono text-[11.5px] leading-[18px] break-words whitespace-pre-wrap">
+        <pre className="bg-raised text-fg mx-5 mt-3.5 max-h-40 scrollbar-thin overflow-auto rounded-xl px-3 py-2 font-mono text-[11.5px] leading-[18px] break-words whitespace-pre-wrap">
           {question.detail}
         </pre>
         <div className="flex justify-end gap-1.5 px-5 py-4">
@@ -396,9 +390,9 @@ export function BrowserPane({
             onClick={onHide}
             aria-label="Hide the browser"
             title="Hide the browser and keep it running (Esc)"
-            className="text-faint hover:text-fg hover:bg-raised squircle flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
+            className="text-faint hover:text-fg hover:bg-raised flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
           >
-            <Icon icon={ArrowShrinkIcon} className="size-4" />
+            <HideIcon className="size-4" />
           </button>
         }
         overlay={(size) => (
@@ -431,7 +425,7 @@ export function BrowserPane({
 }
 
 const HEADER_PILL =
-  'bg-raised text-text hover:bg-line-strong/45 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full squircle px-3 text-[12px] font-medium whitespace-nowrap transition-colors disabled:opacity-60'
+  'bg-raised text-text hover:bg-line-strong/45 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium whitespace-nowrap transition-colors disabled:opacity-60'
 
 export function OpenBrowserButton({ runId, instance }: { runId: string; instance: string }) {
   const [opening, setOpening] = useState(false)
@@ -452,7 +446,7 @@ export function OpenBrowserButton({ runId, instance }: { runId: string; instance
       title={`Open ${instance} beside the chat`}
       className={cn(HEADER_PILL, opening && 'busy-sweep')}
     >
-      <Icon icon={BrowserIcon} className="text-brand-strong size-3.5" />
+      <BrowserIcon className="text-brand-strong size-3.5" />
       {opening ? 'Opening' : 'Browser'}
     </button>
   )

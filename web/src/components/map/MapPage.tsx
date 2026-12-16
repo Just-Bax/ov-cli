@@ -11,15 +11,14 @@ import {
   ReactFlowProvider,
   useReactFlow,
 } from '@xyflow/react'
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowDown01Icon,
-  ArrowTurnBackwardIcon,
-  Cancel01Icon,
-  MapsIcon,
-  Search01Icon,
-  Tick02Icon,
-} from '@hugeicons/core-free-icons'
+  ArrowUUpLeft as ArrowUturnLeftIcon,
+  Check as CheckIcon,
+  CaretDown as ChevronDownIcon,
+  MagnifyingGlass as MagnifyingGlassIcon,
+  MapTrifold as MapIcon,
+  X as XMarkIcon,
+} from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GraphEdge, GraphNode, GraphNodeType, InstanceGraph } from '@shared/types.ts'
 import { MapSkeleton } from '@/components/common/skeletons'
@@ -79,12 +78,12 @@ type MapNodeData = { node: GraphNode; hidden: number; dim: boolean }
 
 function MapNode({ data, selected }: NodeProps<Node<MapNodeData>>) {
   const meta = TYPES[data.node.type]
-  const typeIcon = meta.icon
+  const Icon = meta.icon
 
   return (
     <div
       className={cn(
-        'squircle flex items-center gap-2.5 rounded-full border bg-white pr-3.5 pl-1.5 shadow-[0_1px_3px_rgba(38,50,56,0.08)] transition-opacity',
+        'flex items-center gap-2.5 rounded-full border bg-white pr-3.5 pl-1.5 shadow-[0_1px_3px_rgba(38,50,56,0.08)] transition-opacity',
         selected ? 'border-brand ring-brand/25 ring-4' : 'border-line-strong/70',
         data.node.invalid && !selected && 'border-danger/60',
         data.dim && 'opacity-35',
@@ -100,7 +99,7 @@ function MapNode({ data, selected }: NodeProps<Node<MapNodeData>>) {
         className="flex size-8 shrink-0 items-center justify-center rounded-full"
         style={{ background: `${meta.color}1a`, color: meta.color }}
       >
-        <Icon icon={typeIcon} className="size-4" />
+        <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1 leading-tight">
         <span className="text-fg block truncate text-[12.5px] font-medium">{data.node.name}</span>
@@ -110,7 +109,7 @@ function MapNode({ data, selected }: NodeProps<Node<MapNodeData>>) {
         </span>
       </span>
       {data.hidden ? (
-        <span className="bg-raised text-muted squircle shrink-0 rounded-full px-1.5 text-[10.5px] font-medium">
+        <span className="bg-raised text-muted shrink-0 rounded-full px-1.5 text-[10.5px] font-medium">
           +{data.hidden}
         </span>
       ) : null}
@@ -339,9 +338,9 @@ function Details({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="text-muted hover:bg-raised hover:text-fg squircle flex size-8 shrink-0 items-center justify-center rounded-full"
+            className="text-muted hover:bg-raised hover:text-fg flex size-8 shrink-0 items-center justify-center rounded-full"
           >
-            <Icon icon={Cancel01Icon} className="size-4" />
+            <XMarkIcon className="size-4" />
           </button>
         }
       />
@@ -360,8 +359,7 @@ function Details({
         <ObjectActions node={node} host={host} alias={alias} />
         {hidden ? (
           <Button className="w-full" variant="ghost" onClick={() => onExpand(node.id)}>
-            <Icon icon={MapsIcon} className="size-3.5" /> Show {Math.min(hidden, EXPAND_LIMIT)} more
-            linked
+            <MapIcon className="size-3.5" /> Show {Math.min(hidden, EXPAND_LIMIT)} more linked
           </Button>
         ) : null}
       </div>
@@ -400,8 +398,8 @@ function SearchBox({ graph, onPick }: { graph: InstanceGraph; onPick: (id: strin
 
   return (
     <div className="relative w-[320px]">
-      <label className="border-line-strong focus-within:border-brand squircle flex h-9 items-center gap-2 rounded-full border bg-white px-3.5">
-        <Icon icon={Search01Icon} className="text-faint size-4 shrink-0" />
+      <label className="border-line-strong focus-within:border-brand flex h-9 items-center gap-2 rounded-full border bg-white px-3.5">
+        <MagnifyingGlassIcon className="text-faint size-4 shrink-0" />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -410,12 +408,12 @@ function SearchBox({ graph, onPick }: { graph: InstanceGraph; onPick: (id: strin
         />
         {query ? (
           <button type="button" onClick={() => setQuery('')} className="text-faint hover:text-fg">
-            <Icon icon={Cancel01Icon} className="size-3.5" />
+            <XMarkIcon className="size-3.5" />
           </button>
         ) : null}
       </label>
       {results.length ? (
-        <div className="border-line-strong/70 corner-16 absolute top-11 right-0 left-0 z-30 border bg-white p-1.5 shadow-[var(--shadow-large)]">
+        <div className="border-line-strong/70 absolute top-11 right-0 left-0 z-30 rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]">
           {results.map((n) => (
             <ObjectRow
               key={n.id}
@@ -463,7 +461,7 @@ function TypeMenu({
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          'squircle flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors',
+          'flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors',
           hidden.size
             ? 'border-brand/40 bg-brand-soft text-brand-strong'
             : 'border-line-strong text-text hover:bg-raised bg-white',
@@ -479,13 +477,12 @@ function TypeMenu({
           ))}
         </span>
         {shown === types.length ? 'All types' : `${shown} of ${types.length} types`}
-        <Icon
-          icon={ArrowDown01Icon}
+        <ChevronDownIcon
           className={cn('size-3.5 opacity-70 transition-transform', open && 'rotate-180')}
         />
       </button>
       {open ? (
-        <div className="border-line-strong/70 corner-16 absolute top-11 left-0 z-30 w-[264px] border bg-white p-1.5 shadow-[var(--shadow-large)]">
+        <div className="border-line-strong/70 absolute top-11 left-0 z-30 w-[264px] rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]">
           {types.map((t) => {
             const on = !hidden.has(t)
 
@@ -494,7 +491,7 @@ function TypeMenu({
                 key={t}
                 type="button"
                 onClick={() => onToggle(t)}
-                className="hover:bg-raised squircle flex h-9 w-full items-center gap-2.5 rounded-full px-2.5 transition-colors"
+                className="hover:bg-raised flex h-9 w-full items-center gap-2.5 rounded-full px-2.5 transition-colors"
               >
                 <span
                   className="flex size-4.5 shrink-0 items-center justify-center rounded-full border-2"
@@ -503,7 +500,7 @@ function TypeMenu({
                     background: on ? TYPES[t].color : 'white',
                   }}
                 >
-                  {on ? <Icon icon={Tick02Icon} className="size-3 text-white" /> : null}
+                  {on ? <CheckIcon className="size-3 text-white" /> : null}
                 </span>
                 <span className={cn('flex-1 text-left text-[13px]', on ? 'text-fg' : 'text-faint')}>
                   {TYPES[t].plural}
@@ -516,7 +513,7 @@ function TypeMenu({
             <button
               type="button"
               onClick={onReset}
-              className="text-brand-strong hover:bg-raised squircle mt-1 h-9 w-full rounded-full text-[12.5px] font-medium"
+              className="text-brand-strong hover:bg-raised mt-1 h-9 w-full rounded-full text-[12.5px] font-medium"
             >
               Show all types
             </button>
@@ -608,7 +605,7 @@ export function MapPage() {
                   <span className="text-muted text-[12.5px]">{visible.size} on the map</span>
                 ) : null}
                 <Button variant="secondary" disabled={!visible.size} onClick={clear}>
-                  <Icon icon={ArrowTurnBackwardIcon} className="size-3.5" /> Clear map
+                  <ArrowUturnLeftIcon className="size-3.5" /> Clear map
                 </Button>
               </div>
               <div className="relative min-h-0 flex-1">

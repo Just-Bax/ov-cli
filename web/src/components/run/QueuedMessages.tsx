@@ -1,12 +1,11 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowDown01Icon,
-  ArrowUp02Icon,
-  Cancel01Icon,
-  DragDropVerticalIcon,
-  FileTextIcon,
-  PencilEdit02Icon,
-} from '@hugeicons/core-free-icons'
+  ArrowUp as ArrowUpIcon,
+  CaretDown as CaretDownIcon,
+  DotsSixVertical as GripIcon,
+  FileText as DocumentTextIcon,
+  PencilSimple as PencilIcon,
+  X as XMarkIcon,
+} from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import type { ChatMessage, RunStatus } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
@@ -20,7 +19,7 @@ import { MentionText } from '@/components/composer/MentionChip'
 
 const VISIBLE_QUEUED = 3
 const ACTION =
-  'text-muted hover:text-fg hover:bg-black/[0.06] flex h-6 shrink-0 items-center justify-center gap-1 rounded-full squircle text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-40'
+  'text-muted hover:text-fg hover:bg-black/[0.06] flex h-6 shrink-0 items-center justify-center gap-1 rounded-full text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-40'
 const DROP_LINE = 'bg-brand pointer-events-none absolute right-0 h-0.5 w-1/2 rounded-full'
 
 type Drag = { id: string; insert: number | null }
@@ -76,7 +75,7 @@ export function QueuedMessages({
       className="flex flex-col items-end gap-3"
     >
       {held ? (
-        <span className="bg-warn-soft text-warn squircle rounded-full px-2 text-[11px] leading-[18px] font-semibold">
+        <span className="bg-warn-soft text-warn rounded-full px-2 text-[11px] leading-[18px] font-semibold">
           Queue paused
         </span>
       ) : null}
@@ -127,7 +126,7 @@ export function QueuedMessages({
               ) : null}
               <div
                 className={cn(
-                  'corner-24 flex max-w-[80%] min-w-0 flex-col gap-2 border border-dashed px-4 py-2.5 text-[14px]',
+                  'flex max-w-[80%] min-w-0 flex-col gap-2 rounded-3xl border border-dashed px-4 py-2.5 text-[14px]',
                   editing ? 'border-brand text-fg' : 'border-line-strong text-muted',
                 )}
               >
@@ -140,15 +139,15 @@ export function QueuedMessages({
                           src={api.imageUrl(runId, f)}
                           alt={f.name}
                           title={f.name}
-                          className="border-line corner-8 size-8 border object-cover"
+                          className="border-line size-8 rounded-md border object-cover"
                         />
                       ) : (
                         <span
                           key={i}
                           title={f.name}
-                          className="border-line corner-8 inline-flex h-8 max-w-[200px] items-center gap-1.5 border px-2 text-[12px]"
+                          className="border-line inline-flex h-8 max-w-[200px] items-center gap-1.5 rounded-md border px-2 text-[12px]"
                         >
-                          <Icon icon={FileTextIcon} className="size-3.5 shrink-0" />
+                          <DocumentTextIcon className="size-3.5 shrink-0" />
                           <span className="truncate">{f.name}</span>
                         </span>
                       ),
@@ -183,7 +182,7 @@ export function QueuedMessages({
                       }}
                       className={cn(ACTION, 'w-6 cursor-grab active:cursor-grabbing')}
                     >
-                      <Icon icon={DragDropVerticalIcon} strokeWidth={2} className="size-3.5" />
+                      <GripIcon weight="bold" className="size-3.5" />
                     </button>
                   ) : null}
                   <span className="text-faint mx-1 text-[11.5px]">{formatTime(message.ts)}</span>
@@ -206,7 +205,7 @@ export function QueuedMessages({
                       onClick={() => actions.send(message.id)}
                       className={cn(ACTION, 'hover:text-brand-strong hover:bg-brand-soft px-2')}
                     >
-                      <Icon icon={ArrowUp02Icon} strokeWidth={2} className="size-3" />
+                      <ArrowUpIcon weight="bold" className="size-3" />
                       Send now
                     </button>
                     {canEdit ? (
@@ -218,7 +217,7 @@ export function QueuedMessages({
                         onClick={() => onEdit(message)}
                         className={cn(ACTION, 'w-6')}
                       >
-                        <Icon icon={PencilEdit02Icon} className="size-3.5" />
+                        <PencilIcon className="size-3.5" />
                       </button>
                     ) : null}
                     <button
@@ -229,7 +228,7 @@ export function QueuedMessages({
                       onClick={() => actions.remove(message.id)}
                       className={cn(ACTION, 'w-6')}
                     >
-                      <Icon icon={Cancel01Icon} className="size-3.5" />
+                      <XMarkIcon className="size-3.5" />
                     </button>
                   </>
                 )}
@@ -246,10 +245,7 @@ export function QueuedMessages({
           className={cn(ACTION, 'px-2')}
         >
           {showAll ? 'Show fewer' : `Show all ${queued.length} queued`}
-          <Icon
-            icon={ArrowDown01Icon}
-            className={cn('size-3 transition-transform', showAll && 'rotate-180')}
-          />
+          <CaretDownIcon className={cn('size-3 transition-transform', showAll && 'rotate-180')} />
         </button>
       ) : null}
     </section>

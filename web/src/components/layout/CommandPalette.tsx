@@ -1,17 +1,16 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  Add01Icon,
-  Chatting01Icon,
-  ComputerTerminal01Icon,
-  Download04Icon,
-  HeartPulseIcon,
-  MapsIcon,
-  Message01Icon,
-  Search01Icon,
-  Settings01Icon,
-  SidebarLeftIcon,
-  StopIcon,
-} from '@hugeicons/core-free-icons'
+  DownloadSimple as ArrowDownTrayIcon,
+  ChatsCircle as ChatBubbleLeftRightIcon,
+  ChatText as ChatTextIcon,
+  GearSix as Cog6ToothIcon,
+  TerminalWindow as CommandLineIcon,
+  Heartbeat as HeartIcon,
+  MagnifyingGlass as MagnifyingGlassIcon,
+  MapTrifold as MapIcon,
+  Plus as PlusIcon,
+  Stop as StopIcon,
+  SidebarSimple as ViewColumnsIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { SearchHit } from '@shared/types.ts'
@@ -176,7 +175,7 @@ export function CommandPalette({ route }: { route: Route }) {
         group: 'Actions',
         label: 'New thread',
         keys: 'Alt+N',
-        icon: <Icon icon={Add01Icon} className="size-4" />,
+        icon: <PlusIcon className="size-4" />,
         run: () => go({ page: 'home' }),
       },
       {
@@ -184,7 +183,7 @@ export function CommandPalette({ route }: { route: Route }) {
         group: 'Actions',
         label: 'Collapse or expand the sidebar',
         keys: 'Ctrl+B',
-        icon: <Icon icon={SidebarLeftIcon} className="size-4" />,
+        icon: <ViewColumnsIcon className="size-4" />,
         run: () => window.dispatchEvent(new Event(TOGGLE_SIDEBAR)),
       },
       {
@@ -192,7 +191,7 @@ export function CommandPalette({ route }: { route: Route }) {
         group: 'Actions',
         label: 'Keyboard shortcuts',
         keys: '?',
-        icon: <Icon icon={ComputerTerminal01Icon} className="size-4" />,
+        icon: <CommandLineIcon className="size-4" />,
         run: () => setHelp(true),
       },
     ]
@@ -204,14 +203,14 @@ export function CommandPalette({ route }: { route: Route }) {
           group: 'This thread',
           label: 'Find in thread',
           keys: 'Ctrl+F',
-          icon: <Icon icon={Search01Icon} className="size-4" />,
+          icon: <MagnifyingGlassIcon className="size-4" />,
           run: () => window.dispatchEvent(new Event(OPEN_FIND)),
         },
         {
           id: 'export',
           group: 'This thread',
           label: 'Export as Markdown',
-          icon: <Icon icon={Download04Icon} className="size-4" />,
+          icon: <ArrowDownTrayIcon className="size-4" />,
           run: () => window.location.assign(api.exportUrl(current.id)),
         },
       )
@@ -222,7 +221,7 @@ export function CommandPalette({ route }: { route: Route }) {
           group: 'This thread',
           label: 'Stop the agent',
           keys: 'Alt+S',
-          icon: <Icon icon={StopIcon} className="size-4" />,
+          icon: <StopIcon className="size-4" />,
           run: () => void api.cancel(current.id).catch(reportError),
         })
 
@@ -237,13 +236,9 @@ export function CommandPalette({ route }: { route: Route }) {
     }
 
     const pages: [Route, string, ReactNode][] = [
-      [{ page: 'map' }, 'Instance map', <Icon icon={MapsIcon} key="m" className="size-4" />],
-      [
-        { page: 'health' },
-        'Instance health',
-        <Icon icon={HeartPulseIcon} key="h" className="size-4" />,
-      ],
-      [{ page: 'settings' }, 'Settings', <Icon icon={Settings01Icon} key="s" className="size-4" />],
+      [{ page: 'map' }, 'Instance map', <MapIcon key="m" className="size-4" />],
+      [{ page: 'health' }, 'Instance health', <HeartIcon key="h" className="size-4" />],
+      [{ page: 'settings' }, 'Settings', <Cog6ToothIcon key="s" className="size-4" />],
     ]
     for (const [target, label, icon] of pages)
       out.push({ id: `go-${label}`, group: 'Go to', label, icon, run: () => go(target) })
@@ -258,7 +253,7 @@ export function CommandPalette({ route }: { route: Route }) {
         label: r.title,
         hint: settledIds.has(r.id) ? 'settled' : r.snoozedUntil ? 'snoozed' : r.instance,
         keys: jump >= 0 && jump < THREAD_JUMPS ? `Alt+${jump + 1}` : undefined,
-        icon: <Icon icon={Chatting01Icon} className="size-4" />,
+        icon: <ChatBubbleLeftRightIcon className="size-4" />,
         run: () => go({ page: 'thread', id: r.id }),
       })
     }
@@ -282,7 +277,7 @@ export function CommandPalette({ route }: { route: Route }) {
         group: 'In messages',
         label: hit.title,
         hint: hit.snippet,
-        icon: <Icon icon={Message01Icon} className="size-4" />,
+        icon: <ChatTextIcon className="size-4" />,
         run: () => go({ page: 'thread', id: hit.id }),
       })),
   ]
@@ -293,7 +288,7 @@ export function CommandPalette({ route }: { route: Route }) {
       group: 'Actions',
       label: `New thread: ${query.trim()}`,
       hint: 'opens it in the composer',
-      icon: <Icon icon={Add01Icon} className="size-4" />,
+      icon: <PlusIcon className="size-4" />,
       run: () => openDraft({ prompt: query.trim() }),
     })
 
@@ -318,10 +313,10 @@ export function CommandPalette({ route }: { route: Route }) {
       <div
         role="dialog"
         aria-label="Command palette"
-        className="animate-pop corner-22 flex h-[min(560px,72vh)] w-full max-w-[600px] flex-col overflow-hidden bg-white shadow-[0_20px_60px_rgba(38,50,56,0.28)]"
+        className="animate-pop flex h-[min(560px,72vh)] w-full max-w-[600px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_20px_60px_rgba(38,50,56,0.28)]"
       >
         <div className="border-line flex h-14 shrink-0 items-center gap-3 border-b px-4">
-          <Icon icon={Search01Icon} className="text-faint size-5 shrink-0" />
+          <MagnifyingGlassIcon className="text-faint size-5 shrink-0" />
           <input
             ref={input}
             value={query}
@@ -344,7 +339,7 @@ export function CommandPalette({ route }: { route: Route }) {
             placeholder="Search threads and actions, or type a new question"
             className="placeholder:text-faint text-fg flex-1 bg-transparent text-[14.5px] outline-none"
           />
-          <kbd className="text-faint border-line corner-8 border px-1.5 text-[11px]">Esc</kbd>
+          <kbd className="text-faint border-line rounded-md border px-1.5 text-[11px]">Esc</kbd>
         </div>
         <div ref={listRef} className="min-h-0 flex-1 scrollbar-thin overflow-y-auto p-2">
           {visible.map((c, i) => {
@@ -361,7 +356,7 @@ export function CommandPalette({ route }: { route: Route }) {
                   onMouseMove={() => setActive(i)}
                   onClick={() => choose(c)}
                   className={cn(
-                    'corner-12 flex h-9 w-full items-center gap-3 px-3 text-left text-[13px]',
+                    'flex h-9 w-full items-center gap-3 rounded-xl px-3 text-left text-[13px]',
                     i === active ? 'bg-brand-soft text-brand-strong' : 'text-fg',
                   )}
                 >
@@ -380,7 +375,7 @@ export function CommandPalette({ route }: { route: Route }) {
                     </span>
                   ) : null}
                   {c.keys ? (
-                    <kbd className="text-faint border-line corner-8 shrink-0 border px-1.5 text-[11px]">
+                    <kbd className="text-faint border-line shrink-0 rounded-md border px-1.5 text-[11px]">
                       {c.keys}
                     </kbd>
                   ) : null}
@@ -409,14 +404,14 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-label="Keyboard shortcuts"
-        className="animate-pop corner-22 w-full max-w-[440px] bg-white p-5 shadow-[0_20px_60px_rgba(38,50,56,0.28)]"
+        className="animate-pop w-full max-w-[440px] rounded-2xl bg-white p-5 shadow-[0_20px_60px_rgba(38,50,56,0.28)]"
       >
         <div className="text-fg mb-3 text-[15px] font-semibold">Keyboard shortcuts</div>
         <div className="divide-line divide-y">
           {SHORTCUTS.map(([keys, what]) => (
             <div key={keys} className="flex items-center justify-between gap-4 py-2 text-[13px]">
               <span className="text-text">{what}</span>
-              <kbd className="text-muted border-line bg-raised corner-8 border px-2 text-[11.5px]">
+              <kbd className="text-muted border-line bg-raised rounded-md border px-2 text-[11.5px]">
                 {keys}
               </kbd>
             </div>

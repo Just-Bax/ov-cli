@@ -1,14 +1,14 @@
 import {
-  Chatting01Icon,
-  File01Icon,
-  FileTextIcon,
-  Folder01Icon,
-  Image01Icon,
-  SparklesIcon,
-} from '@hugeicons/core-free-icons'
+  ChatsCircle as ThreadIcon,
+  File as FileIcon,
+  FileText as FileTextIcon,
+  Folder as FolderIcon,
+  Image as ImageIcon,
+  Sparkle as SkillIcon,
+} from '@phosphor-icons/react'
 import { createContext, useContext } from 'react'
 import type { GraphNodeType } from '@shared/types.ts'
-import { Icon, type IconShape } from '@/components/common/Icon'
+import type { Icon } from '@/components/common/ui'
 import { TYPES } from '@/components/map/meta'
 import { cn } from '@/lib/cn'
 import { type Mention, splitMentions } from '@/lib/mentions'
@@ -24,9 +24,9 @@ export interface ChipFile {
 
 export const MentionFiles = createContext<(name: string) => ChipFile | undefined>(() => undefined)
 
-function attachmentIcon(name: string): IconShape {
-  if (IMAGE_NAME.test(name)) return Image01Icon
-  return TEXT_NAME.test(name) ? FileTextIcon : File01Icon
+function attachmentIcon(name: string): Icon {
+  if (IMAGE_NAME.test(name)) return ImageIcon
+  return TEXT_NAME.test(name) ? FileTextIcon : FileIcon
 }
 
 function objectType(target: string): GraphNodeType | undefined {
@@ -34,21 +34,21 @@ function objectType(target: string): GraphNodeType | undefined {
   return type in TYPES ? (type as GraphNodeType) : undefined
 }
 
-function look(mention: Mention): { icon: IconShape; color?: string; title: string } {
+function look(mention: Mention): { icon: Icon; color?: string; title: string } {
   switch (mention.kind) {
     case 'attachment':
       return { icon: attachmentIcon(mention.target), title: `Attached file ${mention.target}` }
     case 'workspace':
       return mention.target.endsWith('/')
-        ? { icon: Folder01Icon, title: `Workspace folder ${mention.target}` }
+        ? { icon: FolderIcon, title: `Workspace folder ${mention.target}` }
         : { icon: attachmentIcon(mention.target), title: `Workspace file ${mention.target}` }
     case 'thread':
-      return { icon: Chatting01Icon, title: `Thread ${mention.label}` }
+      return { icon: ThreadIcon, title: `Thread ${mention.label}` }
     case 'skill':
-      return { icon: SparklesIcon, title: `Skill ${mention.label}` }
+      return { icon: SkillIcon, title: `Skill ${mention.label}` }
     case 'ov': {
       const type = objectType(mention.target)
-      if (!type) return { icon: File01Icon, title: mention.target }
+      if (!type) return { icon: FileIcon, title: mention.target }
 
       const meta = TYPES[type]
       const id = mention.target.split('/')[1]
@@ -60,22 +60,21 @@ function look(mention: Mention): { icon: IconShape; color?: string; title: strin
 export function MentionChip({ mention, selected }: { mention: Mention; selected?: boolean }) {
   const files = useContext(MentionFiles)
   const file = mention.kind === 'attachment' ? files(mention.target) : undefined
-  const { icon, color, title } = look(mention)
+  const { icon: KindIcon, color, title } = look(mention)
 
   return (
     <span
       title={title}
       className={cn(
-        'border-line-strong/70 bg-raised corner-8 mx-px inline-flex max-w-[320px] items-center gap-1 border px-1.5 align-[-4px] text-[12.5px] leading-[20px] whitespace-nowrap',
+        'border-line-strong/70 bg-raised mx-px inline-flex max-w-[320px] items-center gap-1 rounded-md border px-1.5 align-[-4px] text-[12.5px] leading-[20px] whitespace-nowrap',
         selected && 'border-brand',
       )}
     >
       {file?.url && IMAGE_NAME.test(mention.target) ? (
         <img src={file.url} alt="" className="size-3.5 shrink-0 rounded-[3px] object-cover" />
       ) : (
-        <Icon
-          icon={icon}
-          strokeWidth={2}
+        <KindIcon
+          weight="bold"
           className={cn('size-3.5 shrink-0', !color && 'text-muted')}
           style={color ? { color } : undefined}
         />

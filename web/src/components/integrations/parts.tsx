@@ -1,15 +1,14 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowDown01Icon,
-  Cancel01Icon,
-  LinkSquare02Icon,
-  RefreshIcon,
-  SquareLock02Icon,
-  Tick02Icon,
-  Unlink01Icon,
-  ViewIcon,
-  ViewOffSlashIcon,
-} from '@hugeicons/core-free-icons'
+  ArrowsClockwise as ArrowPathIcon,
+  ArrowSquareOut as ArrowTopRightOnSquareIcon,
+  Check as CheckIcon,
+  CaretDown as ChevronDownIcon,
+  Eye as EyeIcon,
+  EyeSlash as EyeSlashIcon,
+  LinkBreak as LinkSlashIcon,
+  Lock as LockClosedIcon,
+  X as XMarkIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { dialog } from '@/components/common/Dialog'
@@ -57,12 +56,9 @@ function CollapseButton({ open, onClick }: { open: boolean; onClick: () => void 
       aria-label={open ? 'Collapse' : 'Expand'}
       aria-expanded={open}
       onClick={onClick}
-      className="text-muted hover:text-fg hover:bg-raised squircle flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
+      className="text-muted hover:text-fg hover:bg-raised flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
     >
-      <Icon
-        icon={ArrowDown01Icon}
-        className={cn('size-4 transition-transform', open && 'rotate-180')}
-      />
+      <ChevronDownIcon className={cn('size-4 transition-transform', open && 'rotate-180')} />
     </button>
   )
 }
@@ -99,10 +95,10 @@ export function KeyField({
           rel="noreferrer"
           className="text-brand-strong ml-auto inline-flex items-center gap-1 text-[12px] font-medium hover:underline"
         >
-          {linkLabel} <Icon icon={LinkSquare02Icon} className="size-3" />
+          {linkLabel} <ArrowTopRightOnSquareIcon className="size-3" />
         </a>
       </div>
-      <div className="border-line-strong focus-within:border-brand squircle mt-1.5 flex h-10 items-center rounded-full border bg-white pr-1 pl-4">
+      <div className="border-line-strong focus-within:border-brand mt-1.5 flex h-10 items-center rounded-full border bg-white pr-1 pl-4">
         <input
           id={id}
           type={shown ? 'text' : 'password'}
@@ -117,13 +113,9 @@ export function KeyField({
           type="button"
           aria-label={shown ? 'Hide key' : 'Show key'}
           onClick={() => setShown((s) => !s)}
-          className="text-faint hover:text-fg hover:bg-raised squircle flex size-8 items-center justify-center rounded-full"
+          className="text-faint hover:text-fg hover:bg-raised flex size-8 items-center justify-center rounded-full"
         >
-          {shown ? (
-            <Icon icon={ViewOffSlashIcon} className="size-3.5" />
-          ) : (
-            <Icon icon={ViewIcon} className="size-3.5" />
-          )}
+          {shown ? <EyeSlashIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
         </button>
       </div>
       <div className="text-muted mt-1.5 px-1 text-[11.5px] leading-relaxed">{hint}</div>
@@ -176,7 +168,7 @@ export function ConnectModal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'modal-enter corner-22 max-h-[calc(100vh-32px)] w-full max-w-[540px] scrollbar-thin overflow-x-hidden overflow-y-auto bg-white shadow-[0_20px_60px_rgba(38,50,56,0.25)]',
+          'modal-enter max-h-[calc(100vh-32px)] w-full max-w-[540px] scrollbar-thin overflow-x-hidden overflow-y-auto rounded-2xl bg-white shadow-[0_20px_60px_rgba(38,50,56,0.25)]',
           shown ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-[0.98] opacity-0',
         )}
       >
@@ -191,9 +183,9 @@ export function ConnectModal({
             aria-label="Close"
             onClick={onClose}
             disabled={busy}
-            className="text-faint hover:text-fg hover:bg-raised squircle -mt-1 -mr-1 flex size-8 items-center justify-center rounded-full transition-colors"
+            className="text-faint hover:text-fg hover:bg-raised -mt-1 -mr-1 flex size-8 items-center justify-center rounded-full transition-colors"
           >
-            <Icon icon={Cancel01Icon} className="size-4" />
+            <XMarkIcon className="size-4" />
           </button>
         </div>
 
@@ -207,12 +199,12 @@ export function ConnectModal({
           {children}
 
           <div className="text-muted flex gap-2.5 px-1 text-[11.5px] leading-relaxed">
-            <Icon icon={SquareLock02Icon} className="mt-0.5 size-3.5 shrink-0" />
+            <LockClosedIcon className="mt-0.5 size-3.5 shrink-0" />
             <span>{privacy}</span>
           </div>
 
           {error ? (
-            <div className="border-danger/25 bg-danger-soft/50 text-text corner-16 border px-3.5 py-2.5 text-[12.5px] leading-relaxed">
+            <div className="border-danger/25 bg-danger-soft/50 text-text rounded-2xl border px-3.5 py-2.5 text-[12.5px] leading-relaxed">
               {error}
             </div>
           ) : null}
@@ -222,7 +214,7 @@ export function ConnectModal({
               Cancel
             </Button>
             <Button type="submit" variant="primary" size="lg" busy={busy} disabled={!ready || busy}>
-              <Icon icon={Tick02Icon} className="size-4" />
+              <CheckIcon className="size-4" />
               {busy ? busyLabel : 'Test and connect'}
             </Button>
           </div>
@@ -264,7 +256,7 @@ function PermissionChips({
       {Object.entries(labels).map(([area, label]) =>
         permissions[area] ? (
           <Chip key={area} tone="ok">
-            <Icon icon={Tick02Icon} className="size-3" /> {label}
+            <CheckIcon className="size-3" /> {label}
           </Chip>
         ) : (
           <Chip key={area} tone="neutral" className="text-faint">
@@ -312,7 +304,7 @@ export function IntegrationCard<S extends IntegrationStatus>({
   if (!status)
     return (
       <Card className="p-5">
-        <Skeleton className="squircle h-10 w-2/3 rounded-full" />
+        <Skeleton className="h-10 w-2/3 rounded-full" />
       </Card>
     )
 
@@ -348,7 +340,7 @@ export function IntegrationCard<S extends IntegrationStatus>({
         {status.connected ? (
           <div className="flex shrink-0 gap-1">
             <Button size="sm" variant="ghost" busy={testing} disabled={testing} onClick={runTest}>
-              <Icon icon={RefreshIcon} className="size-3.5" /> Test
+              <ArrowPathIcon className="size-3.5" /> Test
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setConnecting(true)}>
               {changeLabel}
@@ -466,7 +458,7 @@ export function IntegrationAccountRow<S extends IntegrationStatus>({
               variant="danger"
               onClick={() => void confirmDisconnect().catch(reportError)}
             >
-              <Icon icon={Unlink01Icon} className="size-3.5" /> Disconnect
+              <LinkSlashIcon className="size-3.5" /> Disconnect
             </Button>
           ) : status ? (
             <Button size="sm" variant="secondary" onClick={() => setConnecting(true)}>

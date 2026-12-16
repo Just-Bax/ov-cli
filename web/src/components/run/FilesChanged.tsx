@@ -1,5 +1,8 @@
-import { Icon } from '@/components/common/Icon'
-import { ArrowRight01Icon, FileAddIcon, NoteEditIcon } from '@hugeicons/core-free-icons'
+import {
+  CaretRight as ChevronRightIcon,
+  FilePlus as DocumentPlusIcon,
+  NotePencil as PencilSquareIcon,
+} from '@phosphor-icons/react'
 import { memo, useEffect, useState } from 'react'
 import type { FileEdit, RunDetails } from '@shared/types.ts'
 import { useSkeleton } from '@/components/common/skeletons'
@@ -58,7 +61,7 @@ function FileRow({ runId, file }: { runId: string; file: FileSummary }) {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState<RunDetails['edits']>()
   const [folder, name] = splitPath(file.path)
-  const fileIcon = file.created ? FileAddIcon : NoteEditIcon
+  const Icon = file.created ? DocumentPlusIcon : PencilSquareIcon
   const lazyIds = file.edits.filter((e) => e.lazy && e.before === undefined).map((e) => e.id)
   const lazy = lazyIds.length > 0
   const key = `${runId}:${lazyIds.join(',')}`
@@ -85,22 +88,18 @@ function FileRow({ runId, file }: { runId: string; file: FileSummary }) {
           if (lazy && !detail) prefetch(DETAIL_SLOT, key, () => api.runDetails(runId, [], lazyIds))
         }}
         onClick={() => setOpen((v) => !v)}
-        className="hover:bg-raised squircle flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-left"
+        className="hover:bg-raised flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-left"
       >
-        <Icon
-          icon={ArrowRight01Icon}
+        <ChevronRightIcon
           className={cn('text-faint size-3 shrink-0 transition-transform', open && 'rotate-90')}
         />
-        <Icon
-          icon={fileIcon}
-          className={cn('size-3.5 shrink-0', file.created ? 'text-ok' : 'text-brand')}
-        />
+        <Icon className={cn('size-3.5 shrink-0', file.created ? 'text-ok' : 'text-brand')} />
         <span className="min-w-0 flex-1 truncate text-[12.5px]" title={file.path}>
           <span className="text-faint">{folder}</span>
           <span className="text-fg font-medium">{name}</span>
         </span>
         {file.created ? (
-          <span className="bg-ok-soft text-ok squircle shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium">
+          <span className="bg-ok-soft text-ok shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium">
             new
           </span>
         ) : null}
@@ -108,13 +107,13 @@ function FileRow({ runId, file }: { runId: string; file: FileSummary }) {
       </button>
       {open && lazy && !detail && loading ? (
         <div className="mt-1 mb-2 px-1">
-          <Skeleton className="corner-16 h-24 w-full" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
         </div>
       ) : null}
       {open && (!lazy || detail) ? (
         <div className="mt-1 mb-2 space-y-2 px-1">
           {file.edits.map((e) => (
-            <div key={e.id} className="border-line corner-16 overflow-hidden border">
+            <div key={e.id} className="border-line overflow-hidden rounded-2xl border">
               <Diff
                 before={e.before ?? detail?.[e.id]?.before ?? ''}
                 after={e.after ?? detail?.[e.id]?.after ?? ''}
@@ -158,14 +157,13 @@ export const FilesChanged = memo(function FilesChanged({
   const removed = files.reduce((n, f) => n + f.removed, 0)
 
   return (
-    <div className="border-line-strong/70 corner-16 border p-1">
+    <div className="border-line-strong/70 rounded-2xl border p-1">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="hover:bg-raised corner-12 flex w-full items-center gap-2.5 px-3 py-1.5 text-left"
+        className="hover:bg-raised flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left"
       >
-        <Icon
-          icon={ArrowRight01Icon}
+        <ChevronRightIcon
           className={cn('text-faint size-3 shrink-0 transition-transform', open && 'rotate-90')}
         />
         <span className="text-fg flex-1 text-[12.5px] font-semibold">

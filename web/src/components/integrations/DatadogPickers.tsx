@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { X as XMarkIcon } from '@phosphor-icons/react'
 import { type ReactNode, useState } from 'react'
 import type { DatadogDatabase, DatadogDiscovery } from '@shared/types.ts'
 import { Dropdown } from '@/components/common/Dropdown'
@@ -16,7 +15,7 @@ export const sameList = (a: string[], b: string[]) => a.join() === b.join()
 
 function Tag({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <span className="bg-raised text-text squircle inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 rounded-full px-2 text-[12px]">
+    <span className="bg-raised text-text inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 rounded-full px-2 text-[12px]">
       {label ? <span className="text-brand-strong text-[10.5px] font-medium">{label}</span> : null}
       <span className="truncate">{children}</span>
     </span>
@@ -80,7 +79,7 @@ function Removable({
   return (
     <span
       title={title}
-      className="text-text squircle inline-flex h-7 items-center gap-1.5 rounded-full bg-white pr-1 pl-2.5 text-[12px]"
+      className="text-text inline-flex h-7 items-center gap-1.5 rounded-full bg-white pr-1 pl-2.5 text-[12px]"
     >
       {label ? <span className="text-brand-strong text-[10.5px] font-medium">{label}</span> : null}
       {children}
@@ -88,9 +87,9 @@ function Removable({
         type="button"
         aria-label={`Remove ${title}`}
         onClick={onRemove}
-        className="text-faint hover:text-fg hover:bg-raised squircle flex size-5 items-center justify-center rounded-full"
+        className="text-faint hover:text-fg hover:bg-raised flex size-5 items-center justify-center rounded-full"
       >
-        <Icon icon={Cancel01Icon} className="size-3" />
+        <XMarkIcon className="size-3" />
       </button>
     </span>
   )
@@ -116,7 +115,7 @@ export function ServerPicker({
           onChange={(e) => onChange(e.target.value)}
           placeholder="Any Datadog filter, e.g. service:name env:prod"
           spellCheck={false}
-          className="border-line-strong focus:border-brand placeholder:text-faint squircle h-8 min-w-0 flex-1 rounded-full border bg-white px-3.5 font-mono text-[12px] outline-none"
+          className="border-line-strong focus:border-brand placeholder:text-faint h-8 min-w-0 flex-1 rounded-full border bg-white px-3.5 font-mono text-[12px] outline-none"
         />
         <Button
           size="sm"
@@ -157,7 +156,7 @@ export function ServerPicker({
           onChange={(name) => onChange(scopeOf([...picked, name]))}
         />
       ) : (
-        <Skeleton className="squircle h-7 w-28 rounded-full" />
+        <Skeleton className="h-7 w-28 rounded-full" />
       )}
       <button
         type="button"
@@ -206,7 +205,7 @@ export function DatabasePicker({
           onChange={(id) => onChange([...picked, id].sort())}
         />
       ) : (
-        <Skeleton className="squircle h-7 w-28 rounded-full" />
+        <Skeleton className="h-7 w-28 rounded-full" />
       )}
     </div>
   )

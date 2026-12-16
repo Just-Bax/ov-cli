@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { GitBranchIcon } from '@hugeicons/core-free-icons'
+import { ArrowsSplit, type IconProps } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import type { RunSummary, ThreadLink } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
@@ -9,8 +8,8 @@ import { go, href } from '@/lib/route'
 import { allRuns, refreshRuns, useRuns } from '@/lib/runs'
 import { plural } from '@/lib/text'
 
-export function BranchIcon({ className }: { className?: string }) {
-  return <Icon icon={GitBranchIcon} className={cn('rotate-90', className)} />
+export function BranchIcon({ className, ...props }: IconProps) {
+  return <ArrowsSplit className={cn('rotate-90', className)} {...props} />
 }
 
 export async function openThread(made: Promise<{ id: string }>): Promise<void> {
@@ -57,7 +56,7 @@ export function InheritedToggle({
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="text-muted hover:text-fg hover:bg-raised squircle rounded-full px-3 py-1 text-[12px] font-medium transition-colors"
+        className="text-muted hover:text-fg hover:bg-raised rounded-full px-3 py-1 text-[12px] font-medium transition-colors"
       >
         {open
           ? 'Hide the turns this branch came with'

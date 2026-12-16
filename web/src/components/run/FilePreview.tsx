@@ -1,19 +1,18 @@
-import { Icon, type IconShape } from '@/components/common/Icon'
 import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Cancel01Icon,
-  Download04Icon,
-  File01Icon,
-  FileTextIcon,
-  Image01Icon,
-  Mail01Icon,
-} from '@hugeicons/core-free-icons'
+  DownloadSimple as ArrowDownTrayIcon,
+  CaretLeft as ChevronLeftIcon,
+  CaretRight as ChevronRightIcon,
+  File as DocumentIcon,
+  FileText as DocumentTextIcon,
+  EnvelopeSimple as EnvelopeIcon,
+  Image as PhotoIcon,
+  X as XMarkIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { MessageFile } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
-import { Shimmer } from '@/components/common/ui'
+import { type Icon, Shimmer } from '@/components/common/ui'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { useEnterTransition, useWindowEvent } from '@/lib/hooks'
@@ -23,12 +22,12 @@ import { kindOf } from '@/lib/optimistic'
 const MAX_TEXT_CHARS = 400_000
 const EMAIL_TEXT_SUFFIX = '.txt'
 
-export const KIND_ICON: Record<MessageFile['kind'], IconShape> = {
-  image: Image01Icon,
-  email: Mail01Icon,
-  text: FileTextIcon,
-  pdf: File01Icon,
-  other: File01Icon,
+export const KIND_ICON: Record<MessageFile['kind'], Icon> = {
+  image: PhotoIcon,
+  email: EnvelopeIcon,
+  text: DocumentTextIcon,
+  pdf: DocumentIcon,
+  other: DocumentIcon,
 }
 
 type Text =
@@ -126,7 +125,7 @@ function RoundButton({
   children: ReactNode
 }) {
   const style = cn(
-    'flex size-9 shrink-0 items-center justify-center rounded-full squircle bg-white/10 text-white/85 transition-colors hover:bg-white/20 hover:text-white',
+    'flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20 hover:text-white',
     className,
   )
 
@@ -146,7 +145,7 @@ function TextBody({ text }: { text: Extract<Text, { state: 'ready' }> }) {
   const gutter = String(lines.length).length
 
   return (
-    <div className="corner-22 max-h-full w-full max-w-[1000px] scrollbar-thin overflow-auto bg-white shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
+    <div className="max-h-full w-full max-w-[1000px] scrollbar-thin overflow-auto rounded-2xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
       <pre className="text-fg py-3 font-mono text-[12.5px] leading-[1.6]">
         {lines.map((line, i) => (
           <div key={i} className="flex hover:bg-[#f4f6f7]">
@@ -170,21 +169,21 @@ function TextBody({ text }: { text: Extract<Text, { state: 'ready' }> }) {
 }
 
 function NoPreview({ file }: { file: PreviewFile }) {
-  const kindIcon = KIND_ICON[file.kind]
+  const Icon = KIND_ICON[file.kind]
 
   return (
-    <div className="corner-22 flex w-[320px] flex-col items-center bg-white px-6 py-8 text-center shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
+    <div className="flex w-[320px] flex-col items-center rounded-2xl bg-white px-6 py-8 text-center shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
       <div className="bg-brand-soft text-brand-strong flex size-14 items-center justify-center rounded-full">
-        <Icon icon={kindIcon} className="size-7" />
+        <Icon className="size-7" />
       </div>
       <div className="text-fg mt-4 w-full truncate text-[14px] font-medium">{file.name}</div>
       <div className="text-muted mt-1 text-[12.5px]">No preview for this file type.</div>
       <a
         href={file.url}
         download={file.name}
-        className="bg-brand text-on-brand hover:bg-brand-strong squircle mt-5 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-medium transition-colors"
+        className="bg-brand text-on-brand hover:bg-brand-strong mt-5 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-medium transition-colors"
       >
-        <Icon icon={Download04Icon} className="size-4" />
+        <ArrowDownTrayIcon className="size-4" />
         Download
       </a>
     </div>
@@ -199,7 +198,7 @@ function Body({ file }: { file: PreviewFile }) {
       <img
         src={file.url}
         alt={file.name}
-        className="corner-10 max-h-full max-w-full object-contain shadow-[0_20px_60px_rgba(0,0,0,0.35)]"
+        className="max-h-full max-w-full rounded-lg object-contain shadow-[0_20px_60px_rgba(0,0,0,0.35)]"
       />
     )
   }
@@ -209,7 +208,7 @@ function Body({ file }: { file: PreviewFile }) {
       <iframe
         src={file.url}
         title={file.name}
-        className="corner-22 h-full w-full max-w-[1000px] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.35)]"
+        className="h-full w-full max-w-[1000px] rounded-2xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.35)]"
       />
     )
   }
@@ -234,7 +233,7 @@ function Thumb({
   active: boolean
   onClick: () => void
 }) {
-  const kindIcon = KIND_ICON[file.kind]
+  const Icon = KIND_ICON[file.kind]
 
   return (
     <button
@@ -243,7 +242,7 @@ function Thumb({
       aria-label={`Show ${file.name}`}
       onClick={onClick}
       className={cn(
-        'corner-12 flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden border-2 transition-all',
+        'flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 transition-all',
         active ? 'border-brand opacity-100' : 'border-transparent opacity-55 hover:opacity-90',
       )}
     >
@@ -251,7 +250,7 @@ function Thumb({
         <img src={file.url} alt="" className="size-full bg-white/10 object-cover" />
       ) : (
         <div className="flex size-full flex-col items-center justify-center gap-0.5 bg-white/10 text-white/80">
-          <Icon icon={kindIcon} className="size-5" />
+          <Icon className="size-5" />
           <span className="text-[9.5px] font-semibold tracking-wide">{extension(file.name)}</span>
         </div>
       )}
@@ -282,7 +281,7 @@ export function FilePreview({
 
   if (!file) throw new Error(`No file at ${index}`)
 
-  const kindIcon = KIND_ICON[file.kind]
+  const Icon = KIND_ICON[file.kind]
 
   return createPortal(
     <div
@@ -295,7 +294,7 @@ export function FilePreview({
       )}
     >
       <div className="flex h-16 shrink-0 items-center gap-3 px-5">
-        <Icon icon={kindIcon} className="size-5 shrink-0 text-white/70" />
+        <Icon className="size-5 shrink-0 text-white/70" />
         <div className="min-w-0 flex-1 truncate text-[14px] font-medium text-white">
           {file.name}
           {many ? (
@@ -305,10 +304,10 @@ export function FilePreview({
           ) : null}
         </div>
         <RoundButton label="Download" href={file.url} download={file.name}>
-          <Icon icon={Download04Icon} className="size-4.5" />
+          <ArrowDownTrayIcon className="size-4.5" />
         </RoundButton>
         <RoundButton label="Close" onClick={onClose}>
-          <Icon icon={Cancel01Icon} className="size-5" />
+          <XMarkIcon className="size-5" />
         </RoundButton>
       </div>
 
@@ -330,14 +329,14 @@ export function FilePreview({
               onClick={() => step(-1)}
               className="absolute top-1/2 left-5 size-11 -translate-y-1/2"
             >
-              <Icon icon={ArrowLeft01Icon} className="size-5" />
+              <ChevronLeftIcon className="size-5" />
             </RoundButton>
             <RoundButton
               label="Next file"
               onClick={() => step(1)}
               className="absolute top-1/2 right-5 size-11 -translate-y-1/2"
             >
-              <Icon icon={ArrowRight01Icon} className="size-5" />
+              <ChevronRightIcon className="size-5" />
             </RoundButton>
           </>
         ) : null}

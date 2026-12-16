@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { X as XMarkIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { FilePreview, KIND_ICON, type PreviewFile } from '@/components/run/FilePreview'
 import { fileSize } from '@/lib/text'
@@ -23,10 +22,10 @@ function Chip({
   onOpen: () => void
   onRemove: () => void
 }) {
-  const kindIcon = KIND_ICON[file.kind]
+  const Icon = KIND_ICON[file.kind]
 
   return (
-    <span className="border-line squircle inline-flex h-8 max-w-[280px] items-center gap-1.5 rounded-full border bg-white pr-1 pl-1.5 text-[12.5px]">
+    <span className="border-line inline-flex h-8 max-w-[280px] items-center gap-1.5 rounded-full border bg-white pr-1 pl-1.5 text-[12.5px]">
       <button
         type="button"
         title={`Preview ${file.name}`}
@@ -38,10 +37,10 @@ function Chip({
           <img
             src={file.url}
             alt=""
-            className="border-line corner-8 size-5 shrink-0 border object-cover"
+            className="border-line size-5 shrink-0 rounded-md border object-cover"
           />
         ) : (
-          <Icon icon={kindIcon} className="text-muted size-4 shrink-0" />
+          <Icon className="text-muted size-4 shrink-0" />
         )}
         <span className="text-brand-strong truncate group-hover/chip:underline">{file.name}</span>
       </button>
@@ -53,9 +52,9 @@ function Chip({
         title="Remove"
         aria-label={`Remove ${file.name}`}
         onClick={onRemove}
-        className="text-faint hover:text-fg hover:bg-raised squircle flex size-6 shrink-0 items-center justify-center rounded-full transition-colors"
+        className="text-faint hover:text-fg hover:bg-raised flex size-6 shrink-0 items-center justify-center rounded-full transition-colors"
       >
-        <Icon icon={Cancel01Icon} className="size-3" />
+        <XMarkIcon className="size-3" />
       </button>
     </span>
   )

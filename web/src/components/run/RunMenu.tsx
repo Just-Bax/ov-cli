@@ -1,20 +1,19 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  ArrowShrink02Icon,
-  Clock01Icon,
-  Copy01Icon,
-  Delete02Icon,
-  Download04Icon,
-  MoreHorizontalIcon,
-  NotificationSnooze01Icon,
-  PinIcon,
-  PinOffIcon,
-  SunsetIcon,
-  TickDouble02Icon,
-  Undo02Icon,
-} from '@hugeicons/core-free-icons'
+  ArrowCounterClockwise,
+  ArrowsInLineVertical,
+  BellZ,
+  CaretLeft,
+  CaretRight,
+  Checks,
+  Clock,
+  CopySimple,
+  DotsThree,
+  DownloadSimple,
+  PushPin,
+  PushPinSlash,
+  SunHorizon,
+  Trash,
+} from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { RunSummary } from '@shared/types.ts'
@@ -97,11 +96,7 @@ export function runActions(run: RunSummary, settled: boolean): RunAction[] {
   const actions: RunAction[] = [
     {
       label: run.pinned ? 'Unpin' : 'Pin to top',
-      icon: run.pinned ? (
-        <Icon icon={PinOffIcon} className="size-4" />
-      ) : (
-        <Icon icon={PinIcon} className="size-4" />
-      ),
+      icon: run.pinned ? <PushPinSlash className="size-4" /> : <PushPin className="size-4" />,
       run: () => setPinned(run.id, !run.pinned),
     },
   ]
@@ -111,14 +106,14 @@ export function runActions(run: RunSummary, settled: boolean): RunAction[] {
     if (run.snoozedUntil)
       actions.push({
         label: 'Wake up now',
-        icon: <Icon icon={SunsetIcon} className="size-4" />,
+        icon: <SunHorizon className="size-4" />,
         run: () => setSnoozed(run.id, null),
       })
 
     for (const [index, preset] of snoozePresets().entries())
       actions.push({
         label: `Snooze: ${preset.label.toLowerCase()}`,
-        icon: <Icon icon={NotificationSnooze01Icon} className="size-4" />,
+        icon: <BellZ className="size-4" />,
         run: () => setSnoozed(run.id, snoozePresets()[index].until),
       })
   }
@@ -126,11 +121,7 @@ export function runActions(run: RunSummary, settled: boolean): RunAction[] {
   if (settled || !waiting)
     actions.push({
       label: settled ? 'Move back to active' : 'Settle',
-      icon: settled ? (
-        <Icon icon={Undo02Icon} className="size-4" />
-      ) : (
-        <Icon icon={TickDouble02Icon} className="size-4" />
-      ),
+      icon: settled ? <ArrowCounterClockwise className="size-4" /> : <Checks className="size-4" />,
       run: () => setSettled(run.id, !settled),
     })
 
@@ -176,13 +167,13 @@ function Calendar({ selected, onSelect }: { selected: Date; onSelect: (day: Date
           disabled={atFirstMonth}
           onClick={() => shift(-1)}
         >
-          <Icon icon={ArrowLeft01Icon} className="size-3.5" />
+          <CaretLeft className="size-3.5" />
         </IconButton>
         <span className="text-fg text-[12.5px] font-medium">
           {month.toLocaleDateString([], { month: 'long', year: 'numeric' })}
         </span>
         <IconButton label="Next month" className="size-7" onClick={() => shift(1)}>
-          <Icon icon={ArrowRight01Icon} className="size-3.5" />
+          <CaretRight className="size-3.5" />
         </IconButton>
       </div>
       <div className="grid grid-cols-7">
@@ -210,7 +201,7 @@ function Calendar({ selected, onSelect }: { selected: Date; onSelect: (day: Date
                 if (outside) setMonth(monthStart(day))
               }}
               className={cn(
-                'squircle relative mx-auto flex size-8 items-center justify-center rounded-full text-[12px] tabular-nums transition-colors',
+                'relative mx-auto flex size-8 items-center justify-center rounded-full text-[12px] tabular-nums transition-colors',
                 chosen
                   ? 'bg-brand text-on-brand font-medium'
                   : past
@@ -248,14 +239,14 @@ function CustomSnooze({ onBack, onPick }: { onBack: () => void; onPick: (until: 
       <Calendar selected={day} onSelect={setDay} />
       <div className="bg-line my-2 h-px" />
       <label className="flex items-center gap-2.5 px-1">
-        <Icon icon={Clock01Icon} className="text-muted size-4" />
+        <Clock className="text-muted size-4" />
         <span className="text-fg flex-1 text-[12.5px]">Time</span>
         <input
           type="time"
           required
           value={time}
           onChange={(e) => setTime(e.target.value)}
-          className="border-line-strong focus:border-brand text-fg squircle h-8 rounded-full border bg-white px-3 text-[12.5px] tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden"
+          className="border-line-strong focus:border-brand text-fg h-8 rounded-full border bg-white px-3 text-[12.5px] tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden"
         />
       </label>
       <div className={cn('px-1 pt-2 text-[11.5px]', future ? 'text-muted' : 'text-danger')}>
@@ -284,7 +275,7 @@ function SnoozePanel({ onPick }: { onPick: (until: number) => void }) {
       {snoozePresets().map((p) => (
         <MenuItem
           key={p.label}
-          icon={<Icon icon={NotificationSnooze01Icon} className="size-4" />}
+          icon={<BellZ className="size-4" />}
           label={p.label}
           hint={snoozeLabel(p.until)}
           onClick={() => onPick(p.until)}
@@ -292,7 +283,7 @@ function SnoozePanel({ onPick }: { onPick: (until: number) => void }) {
       ))}
       <div className="bg-line mx-2 my-1 h-px" />
       <MenuItem
-        icon={<Icon icon={NotificationSnooze01Icon} className="size-4" />}
+        icon={<BellZ className="size-4" />}
         label="Custom..."
         onClick={() => setCustom(true)}
       />
@@ -374,7 +365,7 @@ export function RunMenu({
           setPos({ left: box.right - MENU_WIDTH, top: box.bottom + MENU_GAP })
         }}
         className={cn(
-          'text-muted hover:text-fg squircle flex shrink-0 items-center justify-center rounded-full transition-[color,background-color] hover:bg-black/[0.06]',
+          'text-muted hover:text-fg flex shrink-0 items-center justify-center rounded-full transition-[color,background-color] hover:bg-black/[0.06]',
           inRow ? 'size-7' : 'size-8',
           inRow &&
             !pos &&
@@ -382,7 +373,7 @@ export function RunMenu({
           pos && 'bg-black/[0.06]',
         )}
       >
-        <Icon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4.5" />
+        <DotsThree weight="bold" className="size-4.5" />
       </button>
       {pos
         ? createPortal(
@@ -391,15 +382,11 @@ export function RunMenu({
               role="menu"
               onClick={(e) => e.stopPropagation()}
               style={{ left: pos.left, top: pos.top, width: MENU_WIDTH }}
-              className="border-line-strong/70 animate-pop corner-16 fixed z-[200] border bg-white p-1.5 shadow-[var(--shadow-large)]"
+              className="border-line-strong/70 animate-pop fixed z-[200] rounded-2xl border bg-white p-1.5 shadow-[var(--shadow-large)]"
             >
               <MenuItem
                 icon={
-                  run.pinned ? (
-                    <Icon icon={PinOffIcon} className="size-4" />
-                  ) : (
-                    <Icon icon={PinIcon} className="size-4" />
-                  )
+                  run.pinned ? <PushPinSlash className="size-4" /> : <PushPin className="size-4" />
                 }
                 label={run.pinned ? 'Unpin' : 'Pin to top'}
                 onHover={() => setSnoozing(false)}
@@ -408,25 +395,21 @@ export function RunMenu({
               {settled ? null : (
                 <div className="relative">
                   <MenuItem
-                    icon={<Icon icon={NotificationSnooze01Icon} className="size-4" />}
+                    icon={<BellZ className="size-4" />}
                     label="Snooze"
                     active={snoozing}
                     disabled={waiting}
                     hint={waiting ? WAITING_HINT : undefined}
                     onHover={() => setSnoozing(!waiting)}
                     onClick={() => setSnoozing(true)}
-                    trailing={
-                      waiting ? null : (
-                        <Icon icon={ArrowRight01Icon} className="text-faint size-3.5" />
-                      )
-                    }
+                    trailing={waiting ? null : <CaretRight className="text-faint size-3.5" />}
                   />
                   {snoozing && !waiting ? (
                     <div
                       ref={submenu}
                       style={{ width: SUBMENU_WIDTH }}
                       className={cn(
-                        'border-line-strong/70 animate-pop corner-16 absolute -top-1.5 border bg-white shadow-[var(--shadow-large)]',
+                        'border-line-strong/70 animate-pop absolute -top-1.5 rounded-2xl border bg-white shadow-[var(--shadow-large)]',
                         side === 'right' ? 'left-full ml-2' : 'right-full mr-2',
                       )}
                     >
@@ -437,7 +420,7 @@ export function RunMenu({
               )}
               {run.snoozedUntil && !settled ? (
                 <MenuItem
-                  icon={<Icon icon={SunsetIcon} className="size-4" />}
+                  icon={<SunHorizon className="size-4" />}
                   label="Wake up now"
                   hint={`in ${shortSpan(run.snoozedUntil - Date.now())}`}
                   onHover={() => setSnoozing(false)}
@@ -446,7 +429,7 @@ export function RunMenu({
               ) : null}
               {inRow ? null : (
                 <MenuItem
-                  icon={<Icon icon={ArrowShrink02Icon} className="size-4" />}
+                  icon={<ArrowsInLineVertical className="size-4" />}
                   label="Compact context"
                   disabled={WORKING.has(run.status)}
                   hint={WORKING.has(run.status) ? 'Working' : undefined}
@@ -466,7 +449,7 @@ export function RunMenu({
               />
               <div className="bg-line mx-2 my-1 h-px" />
               <MenuItem
-                icon={<Icon icon={Copy01Icon} className="size-4" />}
+                icon={<CopySimple className="size-4" />}
                 label="Copy thread ID"
                 onHover={() => setSnoozing(false)}
                 onClick={() =>
@@ -478,7 +461,7 @@ export function RunMenu({
               />
               {inRow ? null : (
                 <MenuItem
-                  icon={<Icon icon={Download04Icon} className="size-4" />}
+                  icon={<DownloadSimple className="size-4" />}
                   label="Export as Markdown"
                   onHover={() => setSnoozing(false)}
                   onClick={() => act(() => window.location.assign(api.exportUrl(run.id)))}
@@ -488,9 +471,9 @@ export function RunMenu({
               <MenuItem
                 icon={
                   settled ? (
-                    <Icon icon={Undo02Icon} className="size-4" />
+                    <ArrowCounterClockwise className="size-4" />
                   ) : (
-                    <Icon icon={TickDouble02Icon} className="size-4" />
+                    <Checks className="size-4" />
                   )
                 }
                 label={settled ? 'Move back to active' : 'Settle'}
@@ -501,7 +484,7 @@ export function RunMenu({
               />
               <div className="bg-line mx-2 my-1 h-px" />
               <MenuItem
-                icon={<Icon icon={Delete02Icon} className="size-4" />}
+                icon={<Trash className="size-4" />}
                 label="Delete thread"
                 danger
                 onHover={() => setSnoozing(false)}
@@ -533,18 +516,18 @@ export function ParkedNotice({ run, settled }: { run: RunSummary; settled: boole
   }
 
   return (
-    <div className="bg-brand-soft/60 text-text corner-16 mb-2 flex items-center gap-3 px-4 py-2.5 text-[12.5px]">
+    <div className="bg-brand-soft/60 text-text mb-2 flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[12.5px]">
       {settled ? (
-        <Icon icon={TickDouble02Icon} className="text-brand size-4 shrink-0" />
+        <Checks className="text-brand size-4 shrink-0" />
       ) : (
-        <Icon icon={NotificationSnooze01Icon} className="text-brand size-4 shrink-0" />
+        <BellZ className="text-brand size-4 shrink-0" />
       )}
       <span className="min-w-0 flex-1 leading-relaxed">{message}</span>
       <Button size="sm" className="shrink-0 gap-1.5" busy={busy} disabled={busy} onClick={reopen}>
         {settled ? (
-          <Icon icon={Undo02Icon} className="size-3.5" />
+          <ArrowCounterClockwise className="size-3.5" />
         ) : (
-          <Icon icon={SunsetIcon} className="size-3.5" />
+          <SunHorizon className="size-3.5" />
         )}
         {settled ? 'Move back to active' : 'Wake up now'}
       </Button>

@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Search01Icon, SidebarLeftIcon } from '@hugeicons/core-free-icons'
+import { MagnifyingGlass as SearchIcon, SidebarSimple as SidebarIcon } from '@phosphor-icons/react'
 import mark from '@/assets/ov-mark.svg'
 import wordmark from '@/assets/ov-agent-wordmark.svg'
 import { cn } from '@/lib/cn'
@@ -10,7 +9,7 @@ import { SEARCH_LABEL } from './SidebarNav'
 const OPEN_SIDEBAR_LABEL = 'Open sidebar (Ctrl+B)'
 const CLOSE_SIDEBAR_LABEL = 'Close sidebar (Ctrl+B)'
 const HEADER_BUTTON =
-  'text-faint hover:bg-canvas hover:text-brand-strong flex size-8 items-center justify-center rounded-full squircle transition-colors'
+  'text-faint hover:bg-canvas hover:text-brand-strong flex size-8 items-center justify-center rounded-full transition-colors'
 
 export function SidebarHeader({
   collapsed,
@@ -37,17 +36,14 @@ export function SidebarHeader({
           aria-label="Open sidebar"
           onMouseEnter={toggleTip.show}
           onMouseLeave={toggleTip.hide}
-          className="group/logo hover:bg-brand-soft squircle relative flex size-10 items-center justify-center rounded-full transition-colors"
+          className="group/logo hover:bg-brand-soft relative flex size-10 items-center justify-center rounded-full transition-colors"
         >
           <img
             src={mark}
             alt=""
             className="h-[26px] w-auto transition-opacity group-hover/logo:opacity-0"
           />
-          <Icon
-            icon={SidebarLeftIcon}
-            className="text-brand-strong absolute size-[18px] opacity-0 transition-opacity group-hover/logo:opacity-100"
-          />
+          <SidebarIcon className="text-brand-strong absolute size-[18px] opacity-0 transition-opacity group-hover/logo:opacity-100" />
           <RailTip at={toggleTip.at}>{OPEN_SIDEBAR_LABEL}</RailTip>
         </button>
       ) : (
@@ -63,7 +59,7 @@ export function SidebarHeader({
               title={SEARCH_LABEL}
               className={HEADER_BUTTON}
             >
-              <Icon icon={Search01Icon} className="size-[18px]" />
+              <SearchIcon className="size-[18px]" />
             </button>
             <button
               type="button"
@@ -72,7 +68,7 @@ export function SidebarHeader({
               title={CLOSE_SIDEBAR_LABEL}
               className={HEADER_BUTTON}
             >
-              <Icon icon={SidebarLeftIcon} className="size-[18px]" />
+              <SidebarIcon className="size-[18px]" />
             </button>
           </span>
         </>

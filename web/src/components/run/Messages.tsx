@@ -1,11 +1,10 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowTurnBackwardIcon,
-  ArrowTurnForwardIcon,
-  Copy01Icon,
-  FileTextIcon,
-  Tick02Icon,
-} from '@hugeicons/core-free-icons'
+  ArrowBendUpRight as SteerIcon,
+  ArrowUUpLeft as ArrowUturnLeftIcon,
+  Check as CheckIcon,
+  FileText as DocumentTextIcon,
+  Copy as Square2StackIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useState } from 'react'
 import type { ChatMessage, MessageFile } from '@shared/types.ts'
 import { reportError } from '@/components/common/Toasts'
@@ -43,7 +42,7 @@ function ActionButton({
       onClick={onClick}
       disabled={busy}
       className={cn(
-        'text-faint hover:bg-raised hover:text-fg squircle flex size-7 items-center justify-center rounded-full transition-colors',
+        'text-faint hover:bg-raised hover:text-fg flex size-7 items-center justify-center rounded-full transition-colors',
         busy && 'busy-sweep',
       )}
     >
@@ -58,9 +57,9 @@ function CopyAction({ text }: { text: string }) {
   return (
     <ActionButton label={copied ? 'Copied' : 'Copy'} onClick={() => copy(text)}>
       {copied ? (
-        <Icon icon={Tick02Icon} className="text-ok size-3.5" />
+        <CheckIcon className="text-ok size-3.5" />
       ) : (
-        <Icon icon={Copy01Icon} className="size-3.5" />
+        <Square2StackIcon className="size-3.5" />
       )}
     </ActionButton>
   )
@@ -81,7 +80,7 @@ function RetryButton({ label, runId, itemId }: { label: string; runId: string; i
           .finally(() => setRetrying(false))
       }}
     >
-      <Icon icon={ArrowTurnBackwardIcon} className="size-3.5" />
+      <ArrowUturnLeftIcon className="size-3.5" />
     </ActionButton>
   )
 }
@@ -125,9 +124,9 @@ function FileChips({ runId, files }: { runId: string; files: MessageFile[] }) {
               title={file.name}
               aria-label={`Preview ${file.name}`}
               onClick={() => setOpen(index)}
-              className="border-line text-text hover:bg-raised squircle inline-flex h-9 items-center gap-2 rounded-full border bg-white px-3 text-[12.5px] transition-colors"
+              className="border-line text-text hover:bg-raised inline-flex h-9 items-center gap-2 rounded-full border bg-white px-3 text-[12.5px] transition-colors"
             >
-              <Icon icon={FileTextIcon} className="text-muted size-4 shrink-0" />
+              <DocumentTextIcon className="text-muted size-4 shrink-0" />
               <span className="max-w-[220px] truncate">{file.name}</span>
             </button>
           ))}
@@ -142,7 +141,7 @@ function FileChips({ runId, files }: { runId: string; files: MessageFile[] }) {
               title={file.name}
               aria-label={`Preview ${file.name}`}
               onClick={() => setOpen(index)}
-              className="border-line bg-raised corner-16 cursor-zoom-in overflow-hidden border"
+              className="border-line bg-raised cursor-zoom-in overflow-hidden rounded-2xl border"
             >
               <img
                 src={api.imageUrl(runId, file)}
@@ -180,7 +179,7 @@ function UserText({ text }: { text: string }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="bg-canvas text-fg corner-24 max-w-[80%] min-w-0 px-4 py-2.5 text-[14px]">
+    <div className="bg-canvas text-fg max-w-[80%] min-w-0 rounded-3xl px-4 py-2.5 text-[14px]">
       <div className={cn('user-md relative', long && !open && 'max-h-[260px] overflow-hidden')}>
         <Markdown text={text} />
         {long && !open ? (
@@ -218,7 +217,7 @@ export function UserMessage({
           title="Sent into the running turn"
           className="text-muted mr-1 flex items-center gap-1 text-[11.5px]"
         >
-          <Icon icon={ArrowTurnForwardIcon} strokeWidth={2} className="size-3" />
+          <SteerIcon weight="bold" className="size-3" />
           Steer
         </span>
       ) : null}

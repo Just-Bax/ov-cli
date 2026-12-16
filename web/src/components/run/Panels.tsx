@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Key01Icon } from '@hugeicons/core-free-icons'
+import { Key as KeyIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { ExistingMatch, LoginPrompt, Outcome, Verdict } from '@shared/types.ts'
 import { Button, Chip, CopyButton, Markdown, Shimmer, type Tone } from '@/components/common/ui'
@@ -28,7 +27,7 @@ const COVERS: Record<ExistingMatch['covers'], { label: string; tone: Tone }> = {
 export function Answer({ outcome, caseUrl }: { outcome: Outcome; caseUrl?: string }) {
   return (
     <div className="space-y-3">
-      <div className="border-line-strong/70 divide-line corner-16 divide-y overflow-hidden border">
+      <div className="border-line-strong/70 divide-line divide-y overflow-hidden rounded-2xl border">
         {outcome.issues.map((issue, i) => (
           <div key={i} className="px-4 py-3">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -97,7 +96,7 @@ export function Answer({ outcome, caseUrl }: { outcome: Outcome; caseUrl?: strin
       </div>
 
       {outcome.reply ? (
-        <div className="border-brand/40 bg-brand-soft/50 corner-16 border">
+        <div className="border-brand/40 bg-brand-soft/50 rounded-2xl border">
           <div className="flex items-center gap-2 px-4 pt-2.5">
             <span className="text-brand-strong text-[12px] font-semibold">
               {caseUrl ? 'Reply for the case chat' : 'Message to share'}
@@ -140,7 +139,7 @@ export function LoginCard({ runId, login }: { runId: string; login: LoginPrompt 
   if (login.state === 'done' || login.state === 'skipped') {
     return (
       <div className="text-muted flex items-center gap-1.5 text-[12.5px]">
-        <Icon icon={Key01Icon} className="text-faint size-3.5" />
+        <KeyIcon className="text-faint size-3.5" />
         {login.state === 'done' ? 'Signed in to' : 'Skipped sign-in to'} {login.instance}
         {login.tenant ? `, tenant ${login.tenant}` : ''}.
       </div>
@@ -150,14 +149,14 @@ export function LoginCard({ runId, login }: { runId: string; login: LoginPrompt 
   const failed = login.state === 'failed'
 
   return (
-    <div className="border-line-strong corner-16 flex flex-wrap items-center gap-3 border bg-white py-2.5 pr-2.5 pl-3 shadow-[0_1px_4px_rgba(38,50,56,0.05)]">
+    <div className="border-line-strong flex flex-wrap items-center gap-3 rounded-2xl border bg-white py-2.5 pr-2.5 pl-3 shadow-[0_1px_4px_rgba(38,50,56,0.05)]">
       <span
         className={cn(
           'flex size-8 shrink-0 items-center justify-center rounded-full',
           failed ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand-strong',
         )}
       >
-        <Icon icon={Key01Icon} strokeWidth={2} className="size-4" />
+        <KeyIcon weight="bold" className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-text flex min-w-0 items-center gap-1.5 text-[13.5px]">

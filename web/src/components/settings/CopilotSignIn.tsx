@@ -1,5 +1,8 @@
-import { Icon } from '@/components/common/Icon'
-import { Copy01Icon, LinkSquare02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import {
+  ArrowSquareOut as ArrowTopRightOnSquareIcon,
+  Check as CheckIcon,
+  Copy as Square2StackIcon,
+} from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, GithubMark, Shimmer, useCopy } from '@/components/common/ui'
 import { api } from '@/lib/api'
@@ -67,7 +70,7 @@ export function CopilotSignIn({ onDone }: { onDone: () => void }) {
     )
 
   return (
-    <div className="bg-raised corner-16 p-4">
+    <div className="bg-raised rounded-2xl p-4">
       <div className="text-muted text-[12px]">Enter this code on GitHub</div>
       <div className="mt-1.5 flex items-center gap-2">
         <span className="text-fg font-mono text-[26px] font-semibold tracking-[0.16em] select-all">
@@ -78,14 +81,14 @@ export function CopilotSignIn({ onDone }: { onDone: () => void }) {
           aria-label="Copy code"
           onClick={() => copy(code.userCode)}
           className={cn(
-            'squircle flex size-9 items-center justify-center rounded-full transition-colors',
+            'flex size-9 items-center justify-center rounded-full transition-colors',
             copied ? 'bg-ok-soft text-ok' : 'text-muted hover:text-fg bg-white',
           )}
         >
           {copied ? (
-            <Icon icon={Tick02Icon} className="animate-check size-4" />
+            <CheckIcon className="animate-check size-4" />
           ) : (
-            <Icon icon={Copy01Icon} className="size-4" />
+            <Square2StackIcon className="size-4" />
           )}
         </button>
       </div>
@@ -97,7 +100,7 @@ export function CopilotSignIn({ onDone }: { onDone: () => void }) {
             window.open(code.verificationUri, '_blank', 'noopener')
           }}
         >
-          Copy code and open GitHub <Icon icon={LinkSquare02Icon} className="size-3.5" />
+          Copy code and open GitHub <ArrowTopRightOnSquareIcon className="size-3.5" />
         </Button>
         <Shimmer className="text-[12.5px]">Waiting for you to approve</Shimmer>
       </div>

@@ -1,5 +1,8 @@
-import { Icon } from '@/components/common/Icon'
-import { Alert02Icon, InformationCircleIcon, ShieldAlertIcon } from '@hugeicons/core-free-icons'
+import {
+  Warning as ExclamationTriangleIcon,
+  Info as InformationCircleIcon,
+  ShieldWarning as ShieldExclamationIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/common/ui'
@@ -34,9 +37,9 @@ export const dialog = {
 }
 
 const ICON: Record<Tone, ReactNode> = {
-  default: <Icon icon={InformationCircleIcon} className="text-brand size-5" />,
-  warn: <Icon icon={ShieldAlertIcon} className="text-warn size-5" />,
-  danger: <Icon icon={Alert02Icon} className="text-danger size-5" />,
+  default: <InformationCircleIcon className="text-brand size-5" />,
+  warn: <ShieldExclamationIcon className="text-warn size-5" />,
+  danger: <ExclamationTriangleIcon className="text-danger size-5" />,
 }
 
 const ICON_BG: Record<Tone, string> = {
@@ -96,7 +99,7 @@ export function DialogHost() {
         role="dialog"
         aria-modal="true"
         className={cn(
-          'modal-enter corner-22 w-full max-w-[420px] bg-white p-5 shadow-[0_20px_60px_rgba(38,50,56,0.25)]',
+          'modal-enter w-full max-w-[420px] rounded-2xl bg-white p-5 shadow-[0_20px_60px_rgba(38,50,56,0.25)]',
           shown ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-[0.98] opacity-0',
         )}
       >

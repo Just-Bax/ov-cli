@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Alert02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
+import { Warning as ExclamationTriangleIcon, X as XMarkIcon } from '@phosphor-icons/react'
 import { type AnimationEvent, useEffect, useState } from 'react'
 import { cn } from '@/lib/cn'
 
@@ -80,7 +79,7 @@ export function Toasts() {
             onAnimationEnd={dropAfterExit(t)}
             className={cn(
               motion(t),
-              'border-line-strong/70 squircle flex items-center gap-3 rounded-full border bg-white py-1.5 pr-1.5 pl-4 shadow-[0_8px_28px_rgba(38,50,56,0.16)]',
+              'border-line-strong/70 flex items-center gap-3 rounded-full border bg-white py-1.5 pr-1.5 pl-4 shadow-[0_8px_28px_rgba(38,50,56,0.16)]',
             )}
           >
             <svg viewBox="0 0 20 20" className="text-brand size-4 shrink-0 -rotate-90" aria-hidden>
@@ -113,10 +112,10 @@ export function Toasts() {
                 t.action?.run()
                 remove(t.id)
               }}
-              className="bg-brand-soft text-brand-strong hover:bg-brand-chip squircle inline-flex h-8 shrink-0 items-center gap-2 rounded-full pr-1.5 pl-3.5 text-[12.5px] font-semibold transition-colors"
+              className="bg-brand-soft text-brand-strong hover:bg-brand-chip inline-flex h-8 shrink-0 items-center gap-2 rounded-full pr-1.5 pl-3.5 text-[12.5px] font-semibold transition-colors"
             >
               {t.action.label}
-              <kbd className="text-brand-strong/70 squircle rounded-full bg-white px-2 py-0.5 font-sans text-[10.5px] font-medium">
+              <kbd className="text-brand-strong/70 rounded-full bg-white px-2 py-0.5 font-sans text-[10.5px] font-medium">
                 Ctrl Z
               </kbd>
             </button>
@@ -128,18 +127,18 @@ export function Toasts() {
             onAnimationEnd={dropAfterExit(t)}
             className={cn(
               motion(t),
-              'border-danger/25 corner-16 flex items-start gap-2.5 border bg-white px-4 py-3 text-[12.5px] shadow-[0_8px_28px_rgba(38,50,56,0.16)]',
+              'border-danger/25 flex items-start gap-2.5 rounded-2xl border bg-white px-4 py-3 text-[12.5px] shadow-[0_8px_28px_rgba(38,50,56,0.16)]',
             )}
           >
-            <Icon icon={Alert02Icon} className="text-danger mt-0.5 size-4 shrink-0" />
+            <ExclamationTriangleIcon className="text-danger mt-0.5 size-4 shrink-0" />
             <span className="text-text min-w-0 flex-1 break-words">{t.message}</span>
             <button
               type="button"
               aria-label="Dismiss"
               onClick={() => remove(t.id)}
-              className="text-faint hover:text-fg squircle -mr-1 flex size-5 shrink-0 items-center justify-center rounded-full"
+              className="text-faint hover:text-fg -mr-1 flex size-5 shrink-0 items-center justify-center rounded-full"
             >
-              <Icon icon={Cancel01Icon} className="size-3.5" />
+              <XMarkIcon className="size-3.5" />
             </button>
           </div>
         ),

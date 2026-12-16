@@ -1,5 +1,8 @@
-import { Icon } from '@/components/common/Icon'
-import { Delete02Icon, PencilEdit02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import {
+  Check as CheckIcon,
+  PencilSimple as PencilIcon,
+  Trash as TrashIcon,
+} from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import type { MemoryItem } from '@shared/types.ts'
 import { dialog } from '@/components/common/Dialog'
@@ -75,10 +78,10 @@ function MemoryRow({
           {draft === undefined ? (
             <>
               <Button size="sm" variant="ghost" onClick={() => setDraft(item.text)}>
-                <Icon icon={PencilEdit02Icon} className="size-3.5" /> Edit
+                <PencilIcon className="size-3.5" /> Edit
               </Button>
               <Button size="sm" variant="ghost" onClick={() => void remove().catch(reportError)}>
-                <Icon icon={Delete02Icon} className="size-3.5" /> Forget
+                <TrashIcon className="size-3.5" /> Forget
               </Button>
             </>
           ) : (
@@ -93,7 +96,7 @@ function MemoryRow({
                 disabled={saving || draft.trim() === item.text}
                 onClick={() => void save(draft)}
               >
-                <Icon icon={Tick02Icon} className="size-3.5" /> Save
+                <CheckIcon className="size-3.5" /> Save
               </Button>
             </>
           )}

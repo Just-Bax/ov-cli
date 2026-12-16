@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { Copy01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Check as CheckIcon, Copy as Square2StackIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import type { DatadogArea, DatadogStatus } from '@shared/types.ts'
 import datadogMark from '@/assets/datadog.svg'
@@ -50,7 +49,7 @@ function ScopesHint({ scopes }: { scopes: string[] }) {
   const [copied, copy] = useCopy()
 
   return (
-    <div className="bg-raised corner-16 px-4 py-3">
+    <div className="bg-raised rounded-2xl px-4 py-3">
       <div className="flex items-center gap-2">
         <span className="text-fg text-[12.5px] font-medium">
           Read-only scopes for the application key
@@ -58,13 +57,9 @@ function ScopesHint({ scopes }: { scopes: string[] }) {
         <button
           type="button"
           onClick={() => copy(scopes.join(' '))}
-          className="text-brand-strong hover:bg-brand-soft squircle ml-auto inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium"
+          className="text-brand-strong hover:bg-brand-soft ml-auto inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium"
         >
-          {copied ? (
-            <Icon icon={Tick02Icon} className="size-3" />
-          ) : (
-            <Icon icon={Copy01Icon} className="size-3" />
-          )}
+          {copied ? <CheckIcon className="size-3" /> : <Square2StackIcon className="size-3" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
@@ -72,7 +67,7 @@ function ScopesHint({ scopes }: { scopes: string[] }) {
         {scopes.map((s) => (
           <span
             key={s}
-            className="text-text squircle inline-flex h-6 items-center rounded-full bg-white px-2.5 font-mono text-[11px]"
+            className="text-text inline-flex h-6 items-center rounded-full bg-white px-2.5 font-mono text-[11px]"
           >
             {s}
           </span>

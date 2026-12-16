@@ -26,7 +26,7 @@ export function ObjectFacts({ node, children }: { node: GraphNode; children: Rea
   const status = statusOf(node)
 
   return (
-    <dl className="bg-raised corner-16 mx-4 grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 px-4 py-3 text-[12.5px]">
+    <dl className="bg-raised mx-4 grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-[12.5px]">
       {status ? (
         <>
           <dt className="text-muted">Status</dt>
@@ -81,7 +81,7 @@ export function LinkGroups({
           <button
             type="button"
             onClick={() => setExpanded(label)}
-            className="text-brand-strong hover:bg-raised squircle h-8 w-full rounded-full px-3 text-left text-[12px] font-medium"
+            className="text-brand-strong hover:bg-raised h-8 w-full rounded-full px-3 text-left text-[12px] font-medium"
           >
             Show all {items.length}
           </button>

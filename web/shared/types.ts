@@ -45,7 +45,6 @@ export interface ToolActivity {
   input?: string
   output?: string
   ms?: number
-  waitedMs?: number
   startedAt?: number
   backgroundedAt?: number
   stoppedAt?: number

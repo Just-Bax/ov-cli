@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { RefreshIcon, SparklesIcon } from '@hugeicons/core-free-icons'
+import { ArrowsClockwise as ArrowPathIcon, Sparkle as SparklesIcon } from '@phosphor-icons/react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { HealthSection, HealthSections } from '@shared/types.ts'
 import { ActionsSkeleton, useSkeleton } from '@/components/common/skeletons'
@@ -59,7 +58,7 @@ function PageSkeleton() {
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
           {Array.from({ length: CHECK_CELLS }, (_, i) => (
-            <Skeleton key={i} className="corner-16 h-[58px]" />
+            <Skeleton key={i} className="h-[58px] rounded-2xl" />
           ))}
         </div>
       </Card>
@@ -122,14 +121,14 @@ export function HealthPage() {
           options={signedIn.map((i) => ({ value: i.alias, label: i.host }))}
         />
       </div>
-      <div className="bg-raised squircle ml-1 flex rounded-full p-1">
+      <div className="bg-raised ml-1 flex rounded-full p-1">
         {RANGES.map((r) => (
           <button
             key={r}
             type="button"
             onClick={() => setRange(r)}
             className={cn(
-              'squircle h-7 min-w-11 rounded-full px-3 text-[12.5px] font-medium transition-colors',
+              'h-7 min-w-11 rounded-full px-3 text-[12.5px] font-medium transition-colors',
               r === range ? 'text-fg bg-white shadow-sm' : 'text-muted hover:text-fg',
             )}
           >
@@ -145,10 +144,10 @@ export function HealthPage() {
         disabled={busy || !alias}
         onClick={() => setTick((t) => t + 1)}
       >
-        <Icon icon={RefreshIcon} className="size-3.5" />
+        <ArrowPathIcon className="size-3.5" />
       </Button>
       <Button variant="primary" disabled={!alias} onClick={askAll}>
-        <Icon icon={SparklesIcon} className="size-3.5" /> Ask the agent
+        <SparklesIcon className="size-3.5" /> Ask the agent
       </Button>
     </>
   ) : null
@@ -179,7 +178,7 @@ export function HealthPage() {
                 Connect Datadog
               </Button>
               <Button variant="ghost" onClick={askWithoutDatadog}>
-                <Icon icon={SparklesIcon} className="size-3.5" /> Ask the agent instead
+                <SparklesIcon className="size-3.5" /> Ask the agent instead
               </Button>
             </div>
           }

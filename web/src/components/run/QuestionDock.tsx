@@ -1,13 +1,12 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowDown01Icon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Cancel01Icon,
-  MinusSignIcon,
-  ShieldAlertIcon,
-  Tick02Icon,
-} from '@hugeicons/core-free-icons'
+  CaretDown as CaretDownIcon,
+  CaretLeft as CaretLeftIcon,
+  CaretRight as CaretRightIcon,
+  Check as CheckIcon,
+  Minus as MinusIcon,
+  ShieldWarning as ShieldWarningIcon,
+  X as XIcon,
+} from '@phosphor-icons/react'
 import { type ReactNode, useRef, useState } from 'react'
 import type {
   ApprovalQuestion,
@@ -29,7 +28,7 @@ export const REJECT = 'Reject'
 const MAX_KEYED_OPTIONS = 9
 const ANSWER_JOINER = ', '
 const DOCK_CLASS =
-  'border-line-strong relative -mb-6 rounded-t-[26px] squircle border border-b-0 bg-white px-5 pt-3.5 pb-9'
+  'border-line-strong relative -mb-6 rounded-t-[26px] border border-b-0 bg-white px-5 pt-3.5 pb-9'
 
 export function useAnswer(runId: string, questionId: string) {
   const [sending, setSending] = useState(false)
@@ -198,9 +197,9 @@ function DockHeader({
           type="button"
           title="Previous question"
           onClick={onBack}
-          className="text-faint hover:text-fg squircle flex size-6 items-center justify-center rounded-full"
+          className="text-faint hover:text-fg flex size-6 items-center justify-center rounded-full"
         >
-          <Icon icon={ArrowLeft01Icon} className="size-3.5" />
+          <CaretLeftIcon className="size-3.5" />
         </button>
       ) : null}
       {counter ? <span className="text-faint text-[12px] tabular-nums">{counter}</span> : null}
@@ -208,12 +207,9 @@ function DockHeader({
         type="button"
         title={collapsed ? 'Show options' : 'Hide options'}
         onClick={onToggle}
-        className="text-faint hover:text-fg squircle flex size-6 items-center justify-center rounded-full"
+        className="text-faint hover:text-fg flex size-6 items-center justify-center rounded-full"
       >
-        <Icon
-          icon={ArrowDown01Icon}
-          className={cn('size-3.5 transition-transform', collapsed && 'rotate-180')}
-        />
+        <CaretDownIcon className={cn('size-3.5 transition-transform', collapsed && 'rotate-180')} />
       </button>
     </div>
   )
@@ -242,7 +238,7 @@ function OptionList({
             disabled={disabled}
             onClick={() => onPick(option.label)}
             className={cn(
-              'corner-16 flex w-full items-center gap-3 px-3 py-2 text-left transition-colors',
+              'flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors',
               on ? 'bg-brand-soft' : 'hover:bg-raised',
             )}
           >
@@ -253,7 +249,7 @@ function OptionList({
                   on ? 'border-brand bg-brand text-white' : 'border-line-strong',
                 )}
               >
-                {on ? <Icon icon={Tick02Icon} strokeWidth={2} className="size-3" /> : null}
+                {on ? <CheckIcon weight="bold" className="size-3" /> : null}
               </span>
             ) : null}
             <span className="min-w-0 flex-1">
@@ -298,9 +294,9 @@ function ApprovalComposer({
 
   return (
     <div>
-      <div className="border-line-strong squircle relative -mb-6 overflow-hidden rounded-t-[26px] border border-b-0 bg-white pb-6">
+      <div className="border-line-strong relative -mb-6 overflow-hidden rounded-t-[26px] border border-b-0 bg-white pb-6">
         <div className="flex items-center gap-2 px-5 pt-3">
-          <Icon icon={ShieldAlertIcon} strokeWidth={2} className="text-warn size-4 shrink-0" />
+          <ShieldWarningIcon weight="fill" className="text-warn size-4 shrink-0" />
           <span className="text-warn text-[12.5px] font-semibold">Approval needed</span>
           {tool ? (
             <Chip className="max-w-[50%] truncate" tone="neutral">
@@ -317,7 +313,7 @@ function ApprovalComposer({
           {question.reason ? (
             <div className="text-muted mt-0.5 text-[12.5px]">Why it asked: {question.reason}</div>
           ) : null}
-          <pre className="bg-canvas border-line text-fg corner-12 mt-2.5 max-h-56 scrollbar-thin overflow-auto border px-3.5 py-2.5 font-mono text-[12px] leading-[19px] break-words whitespace-pre-wrap">
+          <pre className="bg-canvas border-line text-fg mt-2.5 max-h-56 scrollbar-thin overflow-auto rounded-xl border px-3.5 py-2.5 font-mono text-[12px] leading-[19px] break-words whitespace-pre-wrap">
             {question.detail}
           </pre>
           <div className="mt-2.5 mb-3 flex items-center justify-end gap-1.5">
@@ -327,7 +323,7 @@ function ApprovalComposer({
               disabled={sending}
               onClick={() => send([REJECT])}
             >
-              <Icon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" /> Reject
+              <XIcon weight="bold" className="size-3.5" /> Reject
             </Button>
             <Button
               variant="primary"
@@ -335,7 +331,7 @@ function ApprovalComposer({
               disabled={sending}
               onClick={() => send([APPROVE])}
             >
-              <Icon icon={Tick02Icon} strokeWidth={2} className="size-3.5" />
+              <CheckIcon weight="bold" className="size-3.5" />
               Approve
             </Button>
           </div>
@@ -359,9 +355,9 @@ function ApprovalComposer({
 }
 
 const DECISION = {
-  approved: { label: 'Approved', icon: Tick02Icon, tone: 'text-ok' },
-  rejected: { label: 'Rejected', icon: Cancel01Icon, tone: 'text-danger' },
-  open: { label: 'Not answered', icon: MinusSignIcon, tone: 'text-faint' },
+  approved: { label: 'Approved', icon: CheckIcon, tone: 'text-ok' },
+  rejected: { label: 'Rejected', icon: XIcon, tone: 'text-danger' },
+  open: { label: 'Not answered', icon: MinusIcon, tone: 'text-faint' },
 }
 
 function DecidedApproval({ question }: { question: ApprovalQuestion }) {
@@ -372,20 +368,13 @@ function DecidedApproval({ question }: { question: ApprovalQuestion }) {
   return (
     <details className="group text-[12.5px]">
       <summary className="text-muted hover:text-fg flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
-        <Icon
-          icon={decision.icon}
-          strokeWidth={2}
-          className={cn('size-3.5 shrink-0', decision.tone)}
-        />
+        <decision.icon weight="bold" className={cn('size-3.5 shrink-0', decision.tone)} />
         <span className="min-w-0 truncate">{question.question}</span>
         <span className={cn('shrink-0 font-medium', decision.tone)}>{decision.label}</span>
-        <Icon
-          icon={ArrowRight01Icon}
-          className="text-faint size-3 shrink-0 transition-transform group-open:rotate-90"
-        />
+        <CaretRightIcon className="text-faint size-3 shrink-0 transition-transform group-open:rotate-90" />
       </summary>
       {question.note ? <div className="text-text mt-1.5 ml-5">Note: {question.note}</div> : null}
-      <pre className="bg-raised text-fg corner-12 mt-1.5 ml-5 max-h-48 scrollbar-thin overflow-auto px-3 py-2 font-mono text-[11.5px] leading-[18px] break-all whitespace-pre-wrap">
+      <pre className="bg-raised text-fg mt-1.5 ml-5 max-h-48 scrollbar-thin overflow-auto rounded-xl px-3 py-2 font-mono text-[11.5px] leading-[18px] break-all whitespace-pre-wrap">
         {question.detail}
       </pre>
     </details>

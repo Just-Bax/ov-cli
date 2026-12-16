@@ -1,14 +1,13 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowLeft02Icon,
-  Cancel01Icon,
-  Copy01Icon,
-  Globe02Icon,
-  LinkSquare02Icon,
-  ReloadIcon,
-  SquareLock02Icon,
-  Tick02Icon,
-} from '@hugeicons/core-free-icons'
+  ArrowClockwise as ReloadIcon,
+  ArrowLeft as ArrowLeftIcon,
+  ArrowSquareOut as OpenIcon,
+  Check as CheckIcon,
+  Copy as CopyIcon,
+  Globe as GlobeAltIcon,
+  Lock as LockClosedIcon,
+  X as XMarkIcon,
+} from '@phosphor-icons/react'
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -53,10 +52,10 @@ type Phase = 'starting' | 'live' | 'gone'
 type Address = { host: string; rest: string; secure: boolean; href?: string }
 
 const NAV_BUTTON =
-  'text-muted hover:bg-raised hover:text-fg disabled:text-faint flex size-8 shrink-0 items-center justify-center rounded-full squircle transition-colors'
+  'text-muted hover:bg-raised hover:text-fg disabled:text-faint flex size-8 shrink-0 items-center justify-center rounded-full transition-colors'
 
 const BAR_ACTION =
-  'text-muted hover:text-brand-strong flex size-6 shrink-0 items-center justify-center rounded-full squircle transition-colors hover:bg-white hover:shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+  'text-muted hover:text-brand-strong flex size-6 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white hover:shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
 
 function splitAddress(address: string): Address {
   const full = /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : `https://${address}`
@@ -336,7 +335,7 @@ export function LiveScreen({
           onClick={() => send({ type: 'back' })}
           className={NAV_BUTTON}
         >
-          <Icon icon={ArrowLeft02Icon} className="size-4" />
+          <ArrowLeftIcon className="size-4" />
         </button>
         <button
           type="button"
@@ -346,16 +345,15 @@ export function LiveScreen({
           onClick={() => send({ type: 'reload' })}
           className={cn(NAV_BUTTON, '-ml-1.5')}
         >
-          <Icon icon={ReloadIcon} className="size-4" />
+          <ReloadIcon className="size-4" />
         </button>
-        <div className="bg-raised text-text squircle flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full pr-1 pl-3 text-[12.5px]">
+        <div className="bg-raised text-text flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full pr-1 pl-3 text-[12.5px]">
           {shown.secure ? (
-            <Icon
-              icon={SquareLock02Icon}
+            <LockClosedIcon
               className={cn('size-3.5 shrink-0', loading ? 'text-faint' : 'text-ok')}
             />
           ) : (
-            <Icon icon={Globe02Icon} className="text-muted size-3.5 shrink-0" />
+            <GlobeAltIcon className="text-muted size-3.5 shrink-0" />
           )}
           <span
             className={cn(
@@ -381,9 +379,9 @@ export function LiveScreen({
                 className={BAR_ACTION}
               >
                 {copied ? (
-                  <Icon icon={Tick02Icon} className="animate-check text-ok size-3.5" />
+                  <CheckIcon className="animate-check text-ok size-3.5" />
                 ) : (
-                  <Icon icon={Copy01Icon} className="size-3.5" />
+                  <CopyIcon className="size-3.5" />
                 )}
               </button>
               <a
@@ -394,7 +392,7 @@ export function LiveScreen({
                 title="Open in your browser"
                 className={BAR_ACTION}
               >
-                <Icon icon={LinkSquare02Icon} className="size-3.5" />
+                <OpenIcon className="size-3.5" />
               </a>
             </>
           ) : null}
@@ -405,9 +403,9 @@ export function LiveScreen({
           aria-label={closeLabel}
           title={closeLabel}
           onClick={onClose}
-          className="text-faint hover:text-fg hover:bg-raised squircle flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
+          className="text-faint hover:text-fg hover:bg-raised flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
         >
-          <Icon icon={Cancel01Icon} className="size-4" />
+          <XMarkIcon className="size-4" />
         </button>
       </div>
       {strip}
@@ -451,12 +449,12 @@ export function LiveScreen({
             </div>
           ) : null}
           {(phase === 'live' && note) || (phase === 'gone' && frame && failure) ? (
-            <div className="squircle pointer-events-none absolute top-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded-full bg-[#263238]/80 px-3 py-1 text-center text-[11.5px] text-white">
+            <div className="pointer-events-none absolute top-3 left-1/2 max-w-[90%] -translate-x-1/2 rounded-full bg-[#263238]/80 px-3 py-1 text-center text-[11.5px] text-white">
               {phase === 'live' ? note : failure}
             </div>
           ) : null}
           {phase === 'live' && focusOnStart && !focused ? (
-            <div className="squircle pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#263238]/75 px-3 py-1 text-[11.5px] text-white">
+            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#263238]/75 px-3 py-1 text-[11.5px] text-white">
               Click the page to type
             </div>
           ) : null}

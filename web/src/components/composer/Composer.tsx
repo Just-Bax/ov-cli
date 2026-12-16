@@ -1,5 +1,8 @@
-import { Icon } from '@/components/common/Icon'
-import { ArrowUp02Icon, Attachment01Icon } from '@hugeicons/core-free-icons'
+import {
+  ArrowUp as ArrowUpIcon,
+  Paperclip as PaperClipIcon,
+  Stop as StopIcon,
+} from '@phosphor-icons/react'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
@@ -494,7 +497,7 @@ export function Composer({
         e.preventDefault()
         addFiles(e.dataTransfer.files)
       }}
-      className="border-line-strong focus-within:border-brand corner-26 relative border bg-white shadow-[0_2px_12px_rgba(38,50,56,0.06)] transition-colors"
+      className="border-line-strong focus-within:border-brand relative rounded-[26px] border bg-white shadow-[0_2px_12px_rgba(38,50,56,0.06)] transition-colors"
     >
       {menuOpen ? (
         <ComposerMenu items={items} active={active} onPick={pick} onHover={setActive} />
@@ -510,9 +513,9 @@ export function Composer({
               type="button"
               title="Attach files"
               onClick={() => fileRef.current?.click()}
-              className="text-muted bg-raised hover:bg-line hover:text-fg squircle flex size-8 items-center justify-center rounded-full"
+              className="text-muted bg-raised hover:bg-line hover:text-fg flex size-8 items-center justify-center rounded-full"
             >
-              <Icon icon={Attachment01Icon} className="size-4" />
+              <PaperClipIcon className="size-4" />
             </button>
             <input
               ref={fileRef}
@@ -533,9 +536,9 @@ export function Composer({
             type="button"
             title="Stop"
             onClick={onStop}
-            className="bg-fg squircle flex size-8 items-center justify-center rounded-full text-white hover:opacity-85"
+            className="bg-fg flex size-8 items-center justify-center rounded-full text-white hover:opacity-85"
           >
-            <span className="size-2.5 rounded-[2px] bg-current" />
+            <StopIcon weight="fill" className="size-3" />
           </button>
         ) : null}
         {submitLabel ? (
@@ -543,7 +546,7 @@ export function Composer({
             type="button"
             disabled={!canSend}
             onClick={() => void send()}
-            className="bg-brand hover:bg-brand-strong disabled:bg-line-strong text-on-brand squircle h-8 rounded-full px-4 text-[12.5px] font-medium transition-colors"
+            className="bg-brand hover:bg-brand-strong disabled:bg-line-strong text-on-brand h-8 rounded-full px-4 text-[12.5px] font-medium transition-colors"
           >
             {submitLabel(text.trim())}
           </button>
@@ -554,7 +557,7 @@ export function Composer({
             aria-label={action.label}
             disabled={!canSend}
             onClick={() => void send(alternate)}
-            className="bg-brand hover:bg-brand-strong disabled:bg-line-strong squircle flex size-8 items-center justify-center rounded-full text-white transition-colors"
+            className="bg-brand hover:bg-brand-strong disabled:bg-line-strong flex size-8 items-center justify-center rounded-full text-white transition-colors"
           >
             {action.icon}
           </button>
@@ -566,9 +569,9 @@ export function Composer({
             title="Send"
             disabled={!canSend}
             onClick={() => void send()}
-            className="bg-brand hover:bg-brand-strong disabled:bg-line-strong squircle flex size-8 items-center justify-center rounded-full text-white transition-colors"
+            className="bg-brand hover:bg-brand-strong disabled:bg-line-strong flex size-8 items-center justify-center rounded-full text-white transition-colors"
           >
-            <Icon icon={ArrowUp02Icon} className="size-4" />
+            <ArrowUpIcon className="size-4" />
           </button>
         )}
       </div>

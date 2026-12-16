@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { NotificationSnooze01Icon, TickDouble02Icon } from '@hugeicons/core-free-icons'
+import { BellZ as SnoozedIcon, Checks as DoubleCheckIcon } from '@phosphor-icons/react'
 import type { RunList } from '@shared/types.ts'
 import { cn } from '@/lib/cn'
 import type { Reveal } from '@/lib/motion'
@@ -8,7 +7,7 @@ import { RailRun } from './SidebarRuns'
 
 const RAIL_RUNS = 12
 const SHELF_BUTTON =
-  'text-faint hover:bg-canvas relative flex h-8 w-14 items-center justify-center gap-1 rounded-full squircle text-[11px] font-medium tabular-nums transition-colors'
+  'text-faint hover:bg-canvas relative flex h-8 w-14 items-center justify-center gap-1 rounded-full text-[11px] font-medium tabular-nums transition-colors'
 
 export function RailThreads({
   list,
@@ -44,7 +43,7 @@ export function RailThreads({
             onClick={onShowAll}
             onMouseEnter={moreTip.show}
             onMouseLeave={moreTip.hide}
-            className="text-faint hover:text-brand-strong hover:bg-canvas squircle relative mx-auto flex size-9 items-center justify-center rounded-full text-[11px] font-medium"
+            className="text-faint hover:text-brand-strong hover:bg-canvas relative mx-auto flex size-9 items-center justify-center rounded-full text-[11px] font-medium"
           >
             +{active.length - RAIL_RUNS}
             <RailTip at={moreTip.at}>Show all threads</RailTip>
@@ -61,7 +60,7 @@ export function RailThreads({
               onMouseLeave={snoozedTip.hide}
               className={cn(SHELF_BUTTON, 'hover:text-brand-strong')}
             >
-              <Icon icon={NotificationSnooze01Icon} aria-hidden className="size-3.5" />
+              <SnoozedIcon aria-hidden className="size-3.5" />
               {snoozed.length}
               <RailTip at={snoozedTip.at}>Snoozed threads</RailTip>
             </button>
@@ -74,7 +73,7 @@ export function RailThreads({
               onMouseLeave={settledTip.hide}
               className={cn(SHELF_BUTTON, 'hover:text-ok')}
             >
-              <Icon icon={TickDouble02Icon} aria-hidden className="size-3.5" />
+              <DoubleCheckIcon aria-hidden className="size-3.5" />
               {settledTotal}
               <RailTip at={settledTip.at}>Settled threads</RailTip>
             </button>

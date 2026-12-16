@@ -97,7 +97,7 @@ function Row({ m }: { m: MaintenanceItem }) {
       target="_blank"
       rel="noreferrer"
       title={`${m.key}${m.subject ? `: ${m.subject}` : ''}\n${m.servers.join(', ')}`}
-      className="hover:bg-raised corner-16 flex items-center gap-3 px-3 py-2"
+      className="hover:bg-raised flex items-center gap-3 rounded-2xl px-3 py-2"
     >
       <span className="w-14 shrink-0 text-[11px] leading-tight tabular-nums">
         {m.start ? (

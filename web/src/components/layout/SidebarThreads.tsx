@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { ArrowUp01Icon } from '@hugeicons/core-free-icons'
+import { CaretUp as ChevronUpIcon } from '@phosphor-icons/react'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import type { RunList, RunSummary } from '@shared/types.ts'
 import { Skeleton } from '@/components/common/ui'
@@ -124,8 +123,7 @@ function Shelf({
           {label} <span className="tabular-nums">({total})</span>
         </span>
         <span className={cn('h-px flex-1', open ? 'bg-brand/30' : 'bg-line-strong/60')} />
-        <Icon
-          icon={ArrowUp01Icon}
+        <ChevronUpIcon
           className={cn(
             'size-3 shrink-0 transition-transform duration-(--duration-small)',
             !open && 'rotate-180',
@@ -142,7 +140,7 @@ function Shelf({
               type="button"
               onClick={more}
               className={cn(
-                'text-brand-strong hover:bg-canvas squircle h-8 w-full rounded-full text-left text-[12px] font-medium',
+                'text-brand-strong hover:bg-canvas h-8 w-full rounded-full text-left text-[12px] font-medium',
                 CONTENT_INSET,
               )}
             >
@@ -217,7 +215,7 @@ export function SidebarThreads({
             type="button"
             onClick={onShowAll}
             className={cn(
-              'text-brand-strong hover:bg-canvas squircle mt-1 h-9 w-full rounded-full text-left text-[12.5px] font-medium',
+              'text-brand-strong hover:bg-canvas mt-1 h-9 w-full rounded-full text-left text-[12.5px] font-medium',
               CONTENT_INSET,
             )}
           >

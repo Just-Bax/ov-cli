@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { LinkSquare02Icon } from '@hugeicons/core-free-icons'
+import { ArrowSquareOut as ArrowTopRightOnSquareIcon } from '@phosphor-icons/react'
 import type { CaseLink, RunState, RunSummary } from '@shared/types.ts'
 import { ActionsSkeleton, ComposerSkeleton } from '@/components/common/skeletons'
 import { Dot, Page, Shimmer, Skeleton, SkeletonText, type Tone } from '@/components/common/ui'
@@ -37,11 +36,11 @@ export function RunLoading() {
     >
       <div className="mx-auto max-w-[860px] space-y-5 px-6 py-6">
         <div className="flex justify-end">
-          <Skeleton className="corner-16 h-9 w-56" />
+          <Skeleton className="h-9 w-56 rounded-2xl" />
         </div>
-        <Skeleton className="squircle h-9 w-full rounded-full" />
+        <Skeleton className="h-9 w-full rounded-full" />
         <SkeletonText lines={2} />
-        <Skeleton className="squircle h-9 w-full rounded-full" />
+        <Skeleton className="h-9 w-full rounded-full" />
         <SkeletonText lines={4} />
       </div>
     </Page>
@@ -61,7 +60,7 @@ function CaseLinks({ cases }: { cases: CaseLink[] }) {
           className="text-brand-strong inline-flex items-center gap-0.5 whitespace-nowrap hover:underline"
         >
           {c.key}
-          <Icon icon={LinkSquare02Icon} className="size-3" />
+          <ArrowTopRightOnSquareIcon className="size-3" />
         </a>
       ))}
     </span>

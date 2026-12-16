@@ -1,10 +1,9 @@
-import { Icon } from '@/components/common/Icon'
 import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
-  Cancel01Icon,
-  Search01Icon,
-} from '@hugeicons/core-free-icons'
+  CaretDown as ChevronDownIcon,
+  CaretUp as ChevronUpIcon,
+  MagnifyingGlass as MagnifyingGlassIcon,
+  X as XMarkIcon,
+} from '@phosphor-icons/react'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { reportError } from '@/components/common/Toasts'
 import { Shimmer } from '@/components/common/ui'
@@ -138,9 +137,9 @@ export function FindBar({
   return (
     <div
       data-find-skip
-      className="border-line animate-pop squircle absolute top-2 right-6 z-30 flex h-10 items-center gap-1 rounded-full border bg-white pr-1 pl-3 shadow-[0_6px_20px_rgba(38,50,56,0.14)]"
+      className="border-line animate-pop absolute top-2 right-6 z-30 flex h-10 items-center gap-1 rounded-full border bg-white pr-1 pl-3 shadow-[0_6px_20px_rgba(38,50,56,0.14)]"
     >
-      <Icon icon={Search01Icon} className="text-faint size-4 shrink-0" />
+      <MagnifyingGlassIcon className="text-faint size-4 shrink-0" />
       <input
         ref={input}
         value={query}
@@ -170,17 +169,17 @@ export function FindBar({
         )}
       </span>
       <FindButton label="Previous match (Enter)" onClick={() => step(-1)} disabled={!ranges.length}>
-        <Icon icon={ArrowUp01Icon} className="size-4" />
+        <ChevronUpIcon className="size-4" />
       </FindButton>
       <FindButton
         label="Next match (Shift+Enter)"
         onClick={() => step(1)}
         disabled={!ranges.length}
       >
-        <Icon icon={ArrowDown01Icon} className="size-4" />
+        <ChevronDownIcon className="size-4" />
       </FindButton>
       <FindButton label="Close (Esc)" onClick={onClose}>
-        <Icon icon={Cancel01Icon} className="size-4" />
+        <XMarkIcon className="size-4" />
       </FindButton>
     </div>
   )
@@ -204,7 +203,7 @@ function FindButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="text-muted hover:bg-raised hover:text-fg disabled:text-line-strong squircle flex size-8 items-center justify-center rounded-full transition-colors"
+      className="text-muted hover:bg-raised hover:text-fg disabled:text-line-strong flex size-8 items-center justify-center rounded-full transition-colors"
     >
       {children}
     </button>

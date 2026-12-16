@@ -1,5 +1,8 @@
-import { Icon } from '@/components/common/Icon'
-import { AlertCircleIcon, CheckmarkCircle02Icon, UnavailableIcon } from '@hugeicons/core-free-icons'
+import {
+  CheckCircle as CheckCircleIcon,
+  WarningCircle as ExclamationCircleIcon,
+  Prohibit as NoSymbolIcon,
+} from '@phosphor-icons/react'
 import type { RunStatus } from '@shared/types.ts'
 import { PulseDot, type Tone } from '@/components/common/ui'
 import { cn } from '@/lib/cn'
@@ -31,11 +34,11 @@ export function StatusIcon({
 }) {
   if (status === 'running' || status === 'queued') return <PulseDot className={className} />
   if (detailed && status === 'done')
-    return <Icon icon={CheckmarkCircle02Icon} className={cn('text-ok size-3.5', className)} />
+    return <CheckCircleIcon className={cn('text-ok size-3.5', className)} />
   if (detailed && status === 'cancelled')
-    return <Icon icon={UnavailableIcon} className={cn('text-faint size-3.5', className)} />
+    return <NoSymbolIcon className={cn('text-faint size-3.5', className)} />
   if (detailed && status === 'error')
-    return <Icon icon={AlertCircleIcon} className={cn('text-danger size-3.5', className)} />
+    return <ExclamationCircleIcon className={cn('text-danger size-3.5', className)} />
 
   return <span className={cn('block size-1.5 rounded-full', STATUS_DOT[status], className)} />
 }

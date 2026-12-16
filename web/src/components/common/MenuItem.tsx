@@ -33,7 +33,7 @@ export function MenuItem({
       onClick={onClick}
       onMouseEnter={onHover}
       className={cn(
-        'corner-12 flex h-8 w-full items-center gap-2.5 px-2.5 text-left text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-8 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         active
           ? 'bg-brand-soft text-brand-strong'
           : danger

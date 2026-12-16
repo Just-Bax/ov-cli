@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
+import { CaretRight as ChevronRightIcon } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { SECOND_MS } from '@/lib/time'
@@ -33,11 +32,10 @@ export function Worked({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="text-muted hover:text-fg hover:bg-raised squircle -ml-2 flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-left text-[12.5px]"
+        className="text-muted hover:text-fg hover:bg-raised -ml-2 flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-left text-[12.5px]"
       >
         <span className="shrink-0">{ms ? `Worked for ${formatDuration(ms)}` : 'Worked'}</span>
-        <Icon
-          icon={ArrowRight01Icon}
+        <ChevronRightIcon
           className={cn('text-faint size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
         />
         {open || !summary ? null : <span className="text-faint min-w-0 truncate">{summary}</span>}

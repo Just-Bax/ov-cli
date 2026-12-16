@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { RefreshIcon } from '@hugeicons/core-free-icons'
+import { ArrowsClockwise as ArrowPathIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { ClaudeAccount, ProviderAccount } from '@shared/types.ts'
 import { ProviderBubble } from '@/components/common/ProviderLogo'
@@ -34,7 +33,7 @@ function CheckAgain({ onRefresh }: { onRefresh: () => void }) {
       }}
       className="text-brand-strong inline-flex items-center gap-1 font-medium hover:underline"
     >
-      <Icon icon={RefreshIcon} className="size-3" />
+      <ArrowPathIcon className="size-3" />
       {checking ? <Shimmer tone="brand">Checking</Shimmer> : 'Check again'}
     </button>
   )
@@ -44,7 +43,7 @@ function ClaudeSignIn({ account, onRefresh }: { account: ProviderAccount; onRefr
   const { installed } = claudeOf(account)
 
   return (
-    <div className="bg-raised text-muted corner-16 px-4 py-3 text-[12.5px] leading-relaxed">
+    <div className="bg-raised text-muted rounded-2xl px-4 py-3 text-[12.5px] leading-relaxed">
       {installed ? null : 'Install Claude Code, then '}
       {installed ? 'Run ' : 'run '}
       <code>claude</code> in a terminal and sign in with <code>/login</code>. OV Agent uses that
@@ -62,7 +61,7 @@ function ClaudePlan() {
       title={account?.signedIn ? `Claude, ${planLabel(account.plan)}` : 'Claude'}
       action={
         <IconButton label="Refresh" busy={loading} disabled={loading} onClick={reload}>
-          <Icon icon={RefreshIcon} className="size-4" />
+          <ArrowPathIcon className="size-4" />
         </IconButton>
       }
     >

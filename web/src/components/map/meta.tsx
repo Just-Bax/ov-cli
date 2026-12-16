@@ -1,46 +1,46 @@
-import { Icon, type IconShape } from '@/components/common/Icon'
 import {
-  CpuIcon,
-  CubeIcon,
-  Database01Icon,
-  FileUploadIcon,
-  Layers01Icon,
-  Notification01Icon,
-  Share08Icon,
-  Table01Icon,
-  TextAlignLeftIcon,
-  ZapIcon,
-} from '@hugeicons/core-free-icons'
+  TextAlignLeft as Bars3BottomLeftIcon,
+  Bell as BellIcon,
+  Lightning as BoltIcon,
+  Database as CircleStackIcon,
+  Cpu as CpuChipIcon,
+  Cube as CubeIcon,
+  FileArrowUp as DocumentArrowUpIcon,
+  Stack as RectangleStackIcon,
+  ShareNetwork as ShareIcon,
+  Table as TableCellsIcon,
+} from '@phosphor-icons/react'
 import type { GraphNode, GraphNodeType, InstanceGraph } from '@shared/types.ts'
+import type { Icon } from '@/components/common/ui'
 import { groupBy } from '@/lib/collections'
 
 export const TYPES: Record<
   GraphNodeType,
-  { label: string; plural: string; icon: IconShape; color: string }
+  { label: string; plural: string; icon: Icon; color: string }
 > = {
   trackor_type: {
     label: 'Trackor type',
     plural: 'Trackor types',
-    icon: Layers01Icon,
+    icon: RectangleStackIcon,
     color: '#1e88e5',
   },
-  field: { label: 'Field', plural: 'Fields', icon: TextAlignLeftIcon, color: '#bf8f00' },
-  rule: { label: 'Rule', plural: 'Rules', icon: ZapIcon, color: '#7e57c2' },
-  automation: { label: 'Automation', plural: 'Automations', icon: CpuIcon, color: '#00897b' },
-  import: { label: 'Import', plural: 'Imports', icon: FileUploadIcon, color: '#ef6c00' },
-  report: { label: 'Report', plural: 'Reports', icon: Table01Icon, color: '#d81b60' },
+  field: { label: 'Field', plural: 'Fields', icon: Bars3BottomLeftIcon, color: '#bf8f00' },
+  rule: { label: 'Rule', plural: 'Rules', icon: BoltIcon, color: '#7e57c2' },
+  automation: { label: 'Automation', plural: 'Automations', icon: CpuChipIcon, color: '#00897b' },
+  import: { label: 'Import', plural: 'Imports', icon: DocumentArrowUpIcon, color: '#ef6c00' },
+  report: { label: 'Report', plural: 'Reports', icon: TableCellsIcon, color: '#d81b60' },
   notification: {
     label: 'Notification',
     plural: 'Notifications',
-    icon: Notification01Icon,
+    icon: BellIcon,
     color: '#3949ab',
   },
-  workflow: { label: 'Workflow', plural: 'Workflows', icon: Share08Icon, color: '#43a047' },
+  workflow: { label: 'Workflow', plural: 'Workflows', icon: ShareIcon, color: '#43a047' },
   module: { label: 'Module', plural: 'Modules', icon: CubeIcon, color: '#6d4c41' },
   db_package: {
     label: 'DB package',
     plural: 'DB packages',
-    icon: Database01Icon,
+    icon: CircleStackIcon,
     color: '#00838f',
   },
 }
@@ -130,14 +130,14 @@ export function linkGroups(links: Link[]): [string, Link[]][] {
 
 export function TypeDot({ type }: { type: GraphNodeType }) {
   const meta = TYPES[type]
-  const typeIcon = meta.icon
+  const Icon = meta.icon
 
   return (
     <span
       className="flex size-6 shrink-0 items-center justify-center rounded-full"
       style={{ background: `${meta.color}1a`, color: meta.color }}
     >
-      <Icon icon={typeIcon} className="size-3.5" />
+      <Icon className="size-3.5" />
     </span>
   )
 }
@@ -155,7 +155,7 @@ export function ObjectRow({
     <button
       type="button"
       onClick={onClick}
-      className="hover:bg-raised squircle flex h-9 w-full items-center gap-2.5 rounded-full px-2 text-left transition-colors"
+      className="hover:bg-raised flex h-9 w-full items-center gap-2.5 rounded-full px-2 text-left transition-colors"
     >
       <TypeDot type={node.type} />
       <span className="text-text min-w-0 flex-1 truncate text-[12.5px]">{node.name}</span>

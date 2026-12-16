@@ -45,7 +45,7 @@ export function CostPill({
     return (
       <span
         title="Usage was not recorded for this thread"
-        className="text-faint squircle inline-flex h-8 items-center rounded-full px-3 text-[12px]"
+        className="text-faint inline-flex h-8 items-center rounded-full px-3 text-[12px]"
       >
         Not tracked
       </span>
@@ -62,12 +62,12 @@ export function CostPill({
 
   return (
     <span className="relative" onMouseEnter={show} onMouseLeave={() => setOpen(false)}>
-      <span className="bg-raised text-text squircle inline-flex h-8 cursor-default items-center gap-1.5 rounded-full px-3 text-[12px] font-medium tabular-nums">
+      <span className="bg-raised text-text inline-flex h-8 cursor-default items-center gap-1.5 rounded-full px-3 text-[12px] font-medium tabular-nums">
         <ProviderLogo provider={provider} className="size-3.5" />
         {counting ? <Counting text={formatCost(cost, unit)} /> : formatCost(cost, unit)}
       </span>
       {open ? (
-        <div className="border-line animate-pop corner-16 absolute top-full right-0 z-30 mt-1.5 w-[300px] border bg-white p-3.5 text-[12px] shadow-[0_6px_20px_rgba(38,50,56,0.14)]">
+        <div className="border-line animate-pop absolute top-full right-0 z-30 mt-1.5 w-[300px] rounded-2xl border bg-white p-3.5 text-[12px] shadow-[0_6px_20px_rgba(38,50,56,0.14)]">
           <div className="text-fg flex items-baseline justify-between font-semibold">
             <span>{ui.usageTitle}</span>
             <span className="tabular-nums">{formatCost(cost, unit)}</span>

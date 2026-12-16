@@ -1,5 +1,4 @@
-import { Icon } from '@/components/common/Icon'
-import { InformationCircleIcon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
+import { Info as InformationCircleIcon, PencilSimple as PencilIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import type { PagerDutyArea, PagerDutyStatus } from '@shared/types.ts'
 import pagerdutyMark from '@/assets/pagerduty.svg'
@@ -136,12 +135,12 @@ export function PagerDutyCard({
           title="Only in threads with Allow changes on, and each change waits for your Approve. Needs a full-access token."
         >
           <span className="text-muted inline-flex items-center gap-1 text-[12px] font-medium">
-            Can change <Icon icon={InformationCircleIcon} className="text-faint size-3.5" />
+            Can change <InformationCircleIcon className="text-faint size-3.5" />
           </span>
           <div className="flex flex-wrap gap-1.5">
             {CHANGES.map((label) => (
               <Chip key={label} tone="brand">
-                <Icon icon={PencilEdit02Icon} className="size-3" /> {label}
+                <PencilIcon className="size-3" /> {label}
               </Chip>
             ))}
           </div>

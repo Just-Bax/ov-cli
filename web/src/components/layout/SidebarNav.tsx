@@ -1,7 +1,11 @@
-import { Add01Icon, HeartPulseIcon, MapsIcon, Search01Icon } from '@hugeicons/core-free-icons'
+import {
+  Heartbeat as HeartIcon,
+  MagnifyingGlass as SearchIcon,
+  MapTrifold as MapIcon,
+  Plus as PlusIcon,
+} from '@phosphor-icons/react'
 import { useRef } from 'react'
-import { Icon, type IconShape } from '@/components/common/Icon'
-import { SlideIndicator } from '@/components/common/ui'
+import { type Icon, SlideIndicator } from '@/components/common/ui'
 import { cn } from '@/lib/cn'
 import { useSlidingIndicator } from '@/lib/motion'
 import { href, type Route } from '@/lib/route'
@@ -9,24 +13,24 @@ import { RailTip, useRailTip } from './RailTip'
 
 export const SEARCH_LABEL = 'Search (Ctrl+K)'
 
-type NavTool = { route: Route; label: string; icon: IconShape }
+type NavTool = { route: Route; label: string; icon: Icon }
 
 const TOOLS: NavTool[] = [
-  { route: { page: 'map' }, label: 'Instance map', icon: MapsIcon },
-  { route: { page: 'health' }, label: 'Instance health', icon: HeartPulseIcon },
+  { route: { page: 'map' }, label: 'Instance map', icon: MapIcon },
+  { route: { page: 'health' }, label: 'Instance health', icon: HeartIcon },
 ]
 
 function NavRow({
   to,
   onClick,
-  icon,
+  icon: Icon,
   label,
   active,
   collapsed,
 }: {
   to?: string
   onClick?: (e: React.MouseEvent<HTMLElement>) => void
-  icon: IconShape
+  icon: Icon
   label: string
   active: boolean
   collapsed: boolean
@@ -49,15 +53,15 @@ function NavRow({
       className={cn(
         'group/rail relative flex items-center text-[13px] font-medium transition-colors',
         collapsed
-          ? cn('squircle mx-auto size-9 justify-center rounded-full', !active && 'hover:bg-canvas')
+          ? cn('mx-auto size-9 justify-center rounded-full', !active && 'hover:bg-canvas')
           : cn(
-              'squircle h-9 w-full gap-3 rounded-full pr-3 pl-3',
+              'h-9 w-full gap-3 rounded-full pr-3 pl-3',
               active ? 'text-brand-strong' : 'text-text hover:bg-canvas hover:text-brand-strong',
             ),
       )}
     >
       <Icon
-        icon={icon}
+        weight={active ? 'bold' : 'regular'}
         className={cn(
           'size-[18px] shrink-0 transition-colors',
           active ? 'text-brand-strong' : 'text-muted group-hover/rail:text-brand-strong',
@@ -86,10 +90,10 @@ export function SidebarNav({
 
   return (
     <nav ref={nav} className="relative shrink-0 space-y-0.5 px-3 pb-2">
-      <SlideIndicator indicator={navIndicator} className="bg-brand-soft squircle rounded-full" />
+      <SlideIndicator indicator={navIndicator} className="bg-brand-soft rounded-full" />
       {collapsed ? (
         <NavRow
-          icon={Search01Icon}
+          icon={SearchIcon}
           label={SEARCH_LABEL}
           active={false}
           collapsed
@@ -98,7 +102,7 @@ export function SidebarNav({
       ) : null}
       <NavRow
         to={href({ page: 'home' })}
-        icon={Add01Icon}
+        icon={PlusIcon}
         label="New thread"
         active={route.page === 'home'}
         collapsed={collapsed}
