@@ -59,6 +59,22 @@ def _execute(alias: str, block: str) -> str:
         return response.text
 
 
+def signed_in_for(instance: Any, ctx: ToolContext) -> tuple[str, str, str]:
+    signed_in = alias_for(target_instance(instance, ctx), ctx)
+    _require_web_session(signed_in, ctx)
+    return signed_in
+
+
+def run_block(signed_in: tuple[str, str, str], block: str, writes: bool) -> str:
+    try:
+        return _execute(signed_in[0], block)
+    except SessionExpired:
+        raise ToolError(SESSION_ENDED.format(alias=signed_in[0])) from None
+    finally:
+        if writes:
+            graph.note_write(signed_in[0])
+
+
 def _plsql(args: dict[str, Any], ctx: ToolContext) -> str:
     if not enabled():
         raise ToolError(NOT_ENABLED)
@@ -74,19 +90,12 @@ def _plsql(args: dict[str, Any], ctx: ToolContext) -> str:
     if ctx.browser.ui_only:
         raise ToolError(UI_ONLY)
 
-    signed_in = alias_for(target_instance(args.get("instance"), ctx), ctx)
-    _require_web_session(signed_in, ctx)
+    signed_in = signed_in_for(args.get("instance"), ctx)
     approval = ctx.ask_approval(f"Run this PL/SQL block on {signed_in[1]}? {purpose}", block)
     if not approval.approved:
         raise ToolError(REJECTED_WITH_NOTE.format(note=approval.note) if approval.note else REJECTED)
 
-    try:
-        output = _execute(signed_in[0], block)
-    except SessionExpired:
-        raise ToolError(SESSION_ENDED.format(alias=signed_in[0])) from None
-    finally:
-        graph.note_write(signed_in[0])
-
+    output = run_block(signed_in, block, writes=True)
     return clip(output or "The block ran and printed nothing.", ctx, "PL/SQL output")
 
 
@@ -94,10 +103,11 @@ TOOLS = [
     Tool(
         "ov_plsql",
         "Run an anonymous PL/SQL block on a OneVizion instance, the way Admin > PL/SQL Block does, and return what "
-        "it printed with dbms_output. Use it for changes the API cannot make in one step: enabling or disabling "
-        "rules and automations, backfills, data fixes. Every call waits for the user to approve the exact block, "
-        "in every access mode, and it is blocked in a Read-only thread. Read first with ov_sql, keep each block "
-        "to one purpose, print what it changed (counts, ids), and follow the plsql-best-practices skill. It always "
+        "it printed with dbms_output. Use it for changes no other tool can make in one step: backfills, data fixes, "
+        "platform package calls. Turn rules and modules on or off with ov_rule and ov_module instead. Every call "
+        "waits for the user to approve the exact block, in every access mode, and it is blocked in a Read-only "
+        "thread. Read first with ov_sql, keep each block to one purpose, print what it changed (counts, ids), and "
+        "follow the plsql-best-practices skill. It always "
         "runs in the foreground so the user can approve it; for a long block the user can move it to the background "
         "once it runs.",
         {

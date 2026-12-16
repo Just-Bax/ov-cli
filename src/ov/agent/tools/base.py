@@ -188,6 +188,16 @@ def approved(ctx: ToolContext, question: str, detail: str) -> bool:
     return approval.approved
 
 
+def fixed_action_approved(ctx: ToolContext, question: str, detail: str) -> bool:
+    if ctx.full_access() or ctx.auto_approves():
+        return True
+
+    approval = ctx.ask_approval(question, detail)
+    if not approval.approved and approval.note:
+        raise ToolError(REJECTED_WITH_NOTE.format(note=approval.note))
+    return approval.approved
+
+
 def raising_tool_errors(handler: Handler, *errors: type[Exception]) -> Handler:
     def wrapped(args: dict[str, Any], ctx: ToolContext) -> str:
         try:

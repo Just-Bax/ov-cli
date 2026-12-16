@@ -485,7 +485,8 @@ Each thread has an access mode, picked in the composer and changeable at any tim
   browser changes, pushes and other outside effects show you the exact command and wait for
   your **Approve**.
 - **Auto**: changes run without asking, except risky ones such as deletes, force pushes or
-  bulk changes.
+  bulk changes. Fixed, safe actions (turning rules and modules on or off, compile checks) always
+  run without asking here.
 - **Full access**: every change runs without any check or question. It is offered only when
   the agent was started with `ov agent --full-access`.
 

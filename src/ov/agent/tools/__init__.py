@@ -12,13 +12,14 @@ from ov.agent.tools import (
     onevizion,
     pagerduty,
     plsql,
+    switches,
     thread,
     threads,
     workspace,
 )
 from ov.agent.tools.base import Tool
 
-CORE_TOOLS = [*onevizion.TOOLS, *data_change.TOOLS, *grid.TOOLS, *thread.TOOLS, *threads.TOOLS]
+CORE_TOOLS = [*onevizion.TOOLS, *switches.TOOLS, *data_change.TOOLS, *grid.TOOLS, *thread.TOOLS, *threads.TOOLS]
 TOOLS = [
     *CORE_TOOLS,
     *plsql.TOOLS,
@@ -49,6 +50,8 @@ TOOL_GROUPS: list[tuple[str, str, list[str]]] = [
             "ov_search",
             "ov_map",
             "ov_update",
+            "ov_rule",
+            "ov_module",
             "ov_plsql",
             "ov_mcp",
             "ov_ddl",

@@ -73,6 +73,10 @@ LABEL_ARGS = 4
 SIGN_IN_ATTEMPTS = 2
 APPLIED = "Applied.\n"
 IMPORT_FILE_PREFIX = "import-"
+IMPORTED_RULES_NOTE = (
+    "An import can leave the rules it brings in switched off. Check that each imported rule is in the state it "
+    "should be, and turn back on the ones that were on before with ov_rule."
+)
 NO_TEST_SQL = (
     "Your account on {instance} has no Test SQL privilege, so SQL cannot run there. Read the same facts another "
     "way: ov_map and ov_export for configuration and code, ov_ddl for platform tables and packages, and API calls "
@@ -557,7 +561,7 @@ def _ov_import(args: dict[str, Any], ctx: ToolContext) -> str:
 
     if dry_run:
         return f"Dry run, nothing changed:\n{summary}\n\nCall again with dry_run false to import."
-    return f"Imported:\n{summary}"
+    return f"Imported:\n{summary}\n\n{IMPORTED_RULES_NOTE}"
 
 
 def _ov_search(args: dict[str, Any], ctx: ToolContext) -> str:
