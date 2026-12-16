@@ -4,6 +4,7 @@ from typing import Any
 
 from ov.agent.instances import graph
 from ov.agent.instances.http import open_client, web_session_alive
+from ov.agent.storage import db
 from ov.agent.tools.base import (
     REJECTED_WITH_NOTE,
     UI_ONLY,
@@ -24,20 +25,18 @@ BLOCKED = (
     "and tell them they can switch the thread to Always ask or Auto below the chat if they want it run."
 )
 REJECTED = "The user rejected this PL/SQL block. Do not retry it; ask what they want instead."
-NOT_ENABLED = "ov_plsql is off. OV Agent must be started with: ov agent --allow-plsql"
+NOT_ENABLED = "ov_plsql is off. The user can turn on PL/SQL in Settings."
 SIGN_IN_SKIPPED = "{alias} needs a web session sign-in to run PL/SQL, and the user skipped it."
 STILL_SIGNED_OUT = "Still no web session for {alias} after the sign-in."
 SESSION_ENDED = "The web session for {alias} ended before the block ran. Call ov_plsql again to sign in."
 
-_switch = {"enabled": False}
 
-
-def enable() -> None:
-    _switch["enabled"] = True
+def enabled() -> bool:
+    return db.get_preferences()["plsql"]
 
 
 def offered() -> list[Tool]:
-    return TOOLS if _switch["enabled"] else []
+    return TOOLS if enabled() else []
 
 
 def _require_web_session(signed_in: tuple[str, str, str], ctx: ToolContext) -> None:
@@ -61,7 +60,7 @@ def _execute(alias: str, block: str) -> str:
 
 
 def _plsql(args: dict[str, Any], ctx: ToolContext) -> str:
-    if not _switch["enabled"]:
+    if not enabled():
         raise ToolError(NOT_ENABLED)
 
     block = str(args.get("block") or "").strip()

@@ -209,6 +209,7 @@ class Preference(Base):
         CheckConstraint("tab_badge IN (0, 1)", name="tab_badge_valid"),
         CheckConstraint("compact_branches IN (0, 1)", name="compact_branches_valid"),
         CheckConstraint("boost IN (0, 1)", name="boost_valid"),
+        CheckConstraint("plsql IN (0, 1)", name="plsql_valid"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
@@ -223,6 +224,7 @@ class Preference(Base):
     tab_badge: Mapped[bool] = mapped_column(Integer)
     compact_branches: Mapped[bool] = mapped_column(Integer)
     boost: Mapped[bool] = mapped_column(Integer)
+    plsql: Mapped[bool] = mapped_column(Integer)
     updated_at: Mapped[int] = mapped_column(Integer)
 
 

@@ -473,6 +473,7 @@ export interface Settings {
   tabBadge: boolean
   compactBranches: boolean
   boost: boolean
+  plsql: boolean
 }
 
 export interface SkillInfo {

@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 from helpers.agent import FakeContext
 
+from ov.agent.storage import db
 from ov.agent.tools import plsql
 from ov.agent.tools.base import ToolError
 
@@ -13,18 +14,21 @@ ARGS = {"purpose": "Disable rule 42", "block": BLOCK}
 @pytest.fixture
 def executed(logged_in, monkeypatch):
     blocks: list[str] = []
-    monkeypatch.setitem(plsql._switch, "enabled", True)
+    db.save_preferences({"plsql": True})
     monkeypatch.setattr(plsql, "web_session_alive", lambda alias: True)
     monkeypatch.setattr(plsql, "_execute", lambda alias, block: blocks.append(block) or "1")
     return blocks
 
 
-def test_the_tool_is_off_unless_the_agent_was_started_with_it(logged_in, tmp_path):
+def test_the_tool_is_offered_only_while_the_setting_is_on(logged_in, tmp_path):
     from ov.agent.tools import tool_specs
 
     assert "ov_plsql" not in {s["function"]["name"] for s in tool_specs(write=True)}
-    with pytest.raises(ToolError, match="ov agent --allow-plsql"):
+    with pytest.raises(ToolError, match="Settings"):
         plsql.TOOLS[0].handler(ARGS, FakeContext(tmp_path, write=True))
+
+    db.save_preferences({"plsql": True})
+    assert "ov_plsql" in {s["function"]["name"] for s in tool_specs(write=True)}
 
 
 def test_an_ended_web_session_asks_for_a_web_sign_in_before_the_approval(executed, tmp_path, monkeypatch):

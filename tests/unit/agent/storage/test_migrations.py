@@ -38,7 +38,7 @@ def test_a_new_database_is_created_from_the_models_at_head(ov_home, monkeypatch)
     assert db.migrate() is True
     assert db.migrate() is False
     with sqlite3.connect(ov_home / "fresh" / "agent" / "agent.db") as conn:
-        assert conn.execute("SELECT version_num FROM alembic_version").fetchall() == [("0024",)]
+        assert conn.execute("SELECT version_num FROM alembic_version").fetchall() == [("0025",)]
     conn.close()
 
 
@@ -79,6 +79,7 @@ def test_migrating_renames_events_and_usage_and_links_continued_threads(ov_home,
     assert db.get_preferences()["maxSteps"] == 40
     assert db.get_preferences()["compactBranches"] is False
     assert db.get_preferences()["boost"] is False
+    assert db.get_preferences()["plsql"] is False
 
     with db._begin() as conn:
         kinds = sorted(conn.exec_driver_sql("SELECT kind FROM usage").scalars().all())

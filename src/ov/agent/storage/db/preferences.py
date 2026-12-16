@@ -23,8 +23,9 @@ PREFERENCE_COLUMNS = {
     "tabBadge": "tab_badge",
     "compactBranches": "compact_branches",
     "boost": "boost",
+    "plsql": "plsql",
 }
-BOOLEAN_PREFERENCES = ("notify", "tabBadge", "compactBranches", "boost")
+BOOLEAN_PREFERENCES = ("notify", "tabBadge", "compactBranches", "boost", "plsql")
 TEXT_PREFERENCES = ("workspace", "workspaceNotes", "fullName", "instructions")
 MODEL_PREFERENCES = {"defaultModel": "default_model", "fastModel": "fast_model"}
 REASONING_LEVELS = tuple(level.value for level in Reasoning)

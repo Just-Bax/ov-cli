@@ -124,6 +124,16 @@ function Preferences() {
           label="Boost"
         />
       </Row>
+      <Row
+        title="PL/SQL"
+        hint="Let the agent run anonymous PL/SQL blocks, the way Admin > PL/SQL Block does. Every block waits for your approval, in every access mode. Applies from the next message."
+      >
+        <Switch
+          on={settings.plsql}
+          onChange={() => void update({ plsql: !settings.plsql })}
+          label="PL/SQL"
+        />
+      </Row>
       <div>
         <button
           type="button"

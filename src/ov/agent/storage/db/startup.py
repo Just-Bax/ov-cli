@@ -71,6 +71,7 @@ def _ensure_preferences(conn: Connection) -> None:
         "tab_badge": True,
         "compact_branches": False,
         "boost": False,
+        "plsql": False,
     }
 
     statement = insert(Preference).values(id=PREFERENCE_ROW, updated_at=now_ms(), **values)

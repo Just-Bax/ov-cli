@@ -489,6 +489,10 @@ Each thread has an access mode, picked in the composer and changeable at any tim
 - **Full access**: every change runs without any check or question. It is offered only when
   the agent was started with `ov agent --full-access`.
 
+**PL/SQL** in Settings (off by default) gives the agent `ov_plsql`, which runs anonymous
+PL/SQL blocks the way Admin > PL/SQL Block does. Every block waits for your approval, in
+every access mode.
+
 The agent agrees a plan with you before it changes anything.
 
 Slow tool calls can run in the background: the agent passes `background`, or you click
