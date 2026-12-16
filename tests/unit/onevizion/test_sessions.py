@@ -92,3 +92,10 @@ def test_a_static_token_instance_and_a_session_instance_coexist(ov_home):
     session_store.save(Session(base_url=OTHER_URL, mode="token", bearer_token="K:S"))
     assert session_store.load("acme").is_static is False
     assert session_store.load("globex").is_static is True
+
+
+def test_only_an_access_key_secret_pair_has_an_access_key_to_show():
+    jwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"
+    assert Session(base_url=BASE_URL, bearer_token="KEY:SECRET").access_key == "KEY"
+    assert Session(base_url=BASE_URL, bearer_token=jwt).access_key is None
+    assert Session(base_url=BASE_URL, bearer_token=jwt).redacted()["access_key"] is None

@@ -11,6 +11,12 @@ def test_secrets_are_masked_in_any_tool_output(tmp_path):
     assert out == 'DB_PASSWORD=*** {"apiKey": "***"} max_tokens=32000'
 
 
+def test_a_bearer_token_shaped_like_a_jwt_is_masked_wherever_it_appears(tmp_path):
+    token = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjMiLCJhY3QiOlsxXX0.c2lnbmF0dXJlLXZhbHVl"
+    out = clip(f'{{"access_key": "{token}"}} and later {token}', FakeContext(tmp_path), "output")
+    assert token not in out
+
+
 def test_ask_first_asks_for_every_change(tmp_path):
     ctx = FakeContext(tmp_path, write=True)
     assert approved(ctx, "Save?", "click Save")

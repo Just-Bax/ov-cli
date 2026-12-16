@@ -20,6 +20,7 @@ from ov.onevizion.auth import (
     list_tenants,
     mint_web_session_token,
     server_message,
+    went_to_sign_in,
 )
 from ov.onevizion.session import Session
 from ov.onevizion.tenants import DEFAULT_PATH
@@ -41,6 +42,18 @@ DRY_RUN_POSTS = (re.compile(r"^/api/v3/components/imports/run$"),)
 DRY_RUN_PARAM = "is_dry_run"
 
 OUTSIDE_API_PATHS = frozenset({"/efiles/EFileGetBlobFromDb.do"})
+LOGOFF_PATH = "/LogOff.do"
+SIGNED_OUT_MARK = "logout"
+
+WINDOWS_PATH = re.compile(r"^/?[A-Za-z]:[/\\]")
+WINDOWS_PATH_GIVEN = (
+    "{path} is a folder on this computer, not an API path. Git Bash turns an argument that starts with / into "
+    "a Windows path. Write the path without the leading slash, like v3/users, or set MSYS_NO_PATHCONV=1."
+)
+SIGN_IN_INSTEAD = (
+    "{path} went to the sign-in page instead of the API, so the instance does not serve it to API calls. "
+    "Check the path: API paths start with v3/."
+)
 
 READ_ONLY_WEB_PATHS = (
     re.compile(r"^/api/docs/"),
@@ -172,7 +185,7 @@ class Client:
 
         with _reachable(self.base_url):
             response = self._http.get(path, headers={"Accept": accept, "X-Requested-With": "XMLHttpRequest"})
-        if LOGIN_PATH.lower() in str(response.url).lower():
+        if went_to_sign_in(response):
             raise SessionExpired("redirected to the login page")
         return self._checked(response)
 
@@ -184,9 +197,19 @@ class Client:
         with _reachable(self.base_url):
             headers = {**csrf_headers(self._http), "Accept": "*/*"}
             response = self._http.post(path, data=data, headers=headers, timeout=timeout)
-        if LOGIN_PATH.lower() in str(response.url).lower() or response.status_code == httpx.codes.UNAUTHORIZED:
+        if went_to_sign_in(response) or response.status_code == httpx.codes.UNAUTHORIZED:
             raise SessionExpired("the web session was not accepted")
         return self._checked(response)
+
+    def end_web_session(self) -> None:
+        guard_web_read_only(LOGOFF_PATH)
+        if not self.session.cookies:
+            raise SessionExpired("no web session cookies stored")
+
+        with _reachable(self.base_url):
+            response = self._http.get(LOGOFF_PATH, follow_redirects=False)
+        if not response.is_redirect or SIGNED_OUT_MARK not in response.headers.get("location", ""):
+            raise OvError(f"{LOGOFF_PATH} answered {response.status_code} instead of signing the web session out.")
 
     def web_session_alive(self) -> bool:
         if not self.session.cookies:
@@ -234,6 +257,10 @@ class Client:
             raise SessionExpired("no web session cookies stored")
 
     def _checked(self, response: httpx.Response) -> httpx.Response:
+        if went_to_sign_in(response):
+            asked = response.history[0].url.path if response.history else response.url.path
+            raise NotFound(SIGN_IN_INSTEAD.format(path=asked))
+
         if response.status_code < 400:
             return response
 
@@ -261,6 +288,9 @@ def _reachable(base_url: str) -> Iterator[None]:
 
 
 def api_path(path: str) -> str:
+    if WINDOWS_PATH.match(path.strip()):
+        raise OvError(WINDOWS_PATH_GIVEN.format(path=path.strip()))
+
     cleaned = "/" + path.strip().lstrip("/")
     route, mark, query = cleaned.partition("?")
     if ".." in unquote(route).split("/"):

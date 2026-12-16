@@ -44,8 +44,9 @@ class Session:
         return urlsplit(self.base_url).netloc
 
     @property
-    def access_key(self) -> str:
-        return self.bearer_token.partition(":")[0]
+    def access_key(self) -> str | None:
+        key, colon, _ = self.bearer_token.partition(":")
+        return key if colon else None
 
     @property
     def is_static(self) -> bool:

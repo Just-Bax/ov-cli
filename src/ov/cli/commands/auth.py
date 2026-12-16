@@ -19,7 +19,6 @@ from ov.onevizion.service import AUTHORIZE_PATH, OvService
 from ov.onevizion.session import Session
 from ov.onevizion.tenants import NO_TENANTS, resolve_tenant, tenant_rows
 
-LOGOFF_PATH = "/LogOff.do"
 LOGIN_TIMEOUT_SECONDS = 300
 BEARER_PREFIX = "bearer "
 MS_PER_SECOND = 1000
@@ -29,6 +28,10 @@ AUTH_TOKEN_NAME = "ov-cli"
 AUTH_TOKEN_TIME_FORMAT = "%Y-%m-%dT%H:%M:%S"
 MAX_REMEMBER_DAYS = 365
 DEFAULT_REMEMBER_DAYS = 30
+SERVER_TIME_ZONE_SLACK = timedelta(days=1)
+NO_API_ACCESS = "The API needs the Web Services privilege at Read. Ask an administrator for it."
+WEB_SESSION_ENDED = "ended"
+NO_WEB_SESSION = "none"
 MODE_LABELS = {"session": "web session", "remembered": "remembered API token", "token": "your API token"}
 SESSION_LASTS = "until the web session ends"
 
@@ -36,7 +39,7 @@ SESSION_LASTS = "until the web session ends"
 def register(subparsers: argparse._SubParsersAction, common: argparse.ArgumentParser) -> None:
     _register_login(subparsers, common)
 
-    logout = subparsers.add_parser("logout", parents=[common], help="revoke the token and forget one instance")
+    logout = subparsers.add_parser("logout", parents=[common], help="end the web session and forget one instance")
     logout.add_argument("instance_ref", nargs="?", metavar="INSTANCE", help="defaults to current")
     logout.add_argument("--all", action="store_true", help="sign out of every instance")
     logout.set_defaults(func=cmd_logout)
@@ -246,10 +249,11 @@ def _remember(ctx: Context, session: Session, days: int) -> Session:
 
     note(ctx, f"Creating an API token that lasts {days} days...")
     now = datetime.now(UTC)
+    deadline = now + timedelta(days=days)
     params = [
         ("name", f"{AUTH_TOKEN_NAME} {now:%Y-%m-%d %H:%M}"),
         ("token_type", AUTH_TOKEN_TYPE),
-        ("expiration_time", (now + timedelta(days=days)).strftime(AUTH_TOKEN_TIME_FORMAT)),
+        ("expiration_time", (deadline + SERVER_TIME_ZONE_SLACK).strftime(AUTH_TOKEN_TIME_FORMAT)),
     ]
     with build_client(ctx.config, session) as client:
         try:
@@ -261,9 +265,8 @@ def _remember(ctx: Context, session: Session, days: int) -> Session:
             ) from None
 
     token = f"{created.get('access_key') or ''}:{created.get('secret_key') or ''}"
-    expires = str(created.get("expiration_ts") or "")
-    if token.startswith(":") or token.endswith(":") or not expires:
-        raise LoginFailed("The instance created a token but did not return its keys and expiry.")
+    if token.startswith(":") or token.endswith(":"):
+        raise LoginFailed("The instance created a token but did not return its keys.")
 
     return Session(
         base_url=session.base_url,
@@ -273,8 +276,8 @@ def _remember(ctx: Context, session: Session, days: int) -> Session:
         tenant_id=session.tenant_id,
         cookies=session.cookies,
         bearer_token=token,
-        expires_text=expires,
-        expires_at=session_store.deadline_of(expires),
+        expires_text=deadline.astimezone().isoformat(timespec="seconds"),
+        expires_at=deadline.timestamp(),
     )
 
 
@@ -284,8 +287,8 @@ def _check_credentials(ctx: Context, session: Session) -> None:
             _authorize(client)
         except SessionExpired as exc:
             raise LoginFailed(f"The credentials were not accepted: {exc}") from None
-        except OvError as exc:
-            warn(ctx, f"[yellow]Signed in, but /api/authorize said:[/yellow] {exc}")
+        except Forbidden as exc:
+            raise LoginFailed(f"Signed in, but this account may not use the API: {exc}\n{NO_API_ACCESS}") from None
 
 
 def _authorize(client: Client) -> None:
@@ -403,7 +406,7 @@ def cmd_logout(ctx: Context) -> int:
         emit(ctx, {"status": "not_logged_in"}, text="Not signed in to anything.")
         return 0
 
-    revoked = _revoke(ctx, session)
+    web_session = _end_web_session(ctx, session)
     session_store.remove(session.alias)
     _forget(session)
     reset_cache()
@@ -417,11 +420,12 @@ def cmd_logout(ctx: Context) -> int:
             "status": "logged_out",
             "alias": session.alias,
             "base_url": session.base_url,
-            "token_revoked": revoked,
+            "web_session": web_session,
+            "token_valid_until": session.expires_text or None,
             "cache_entries_cleared": cleared,
             "current": remaining,
         },
-        text=_logout_text(session, revoked, remaining),
+        text=_logout_text(session, web_session, remaining),
     )
     return 0
 
@@ -438,21 +442,35 @@ def _prune() -> None:
     prune()
 
 
-def _logout_text(session: Session, revoked: bool, remaining: str | None) -> str:
-    head = (
-        f"[green]Logged out[/green] of {session.alias} ({session.base_url})."
-        if revoked
-        else f"[green]Forgot[/green] {session.alias} ({session.base_url}). "
-        "[dim]The token stays valid on the server until it expires.[/dim]"
-    )
+def _logout_text(session: Session, web_session: str, remaining: str | None) -> str:
+    lines = [f"[green]Logged out[/green] of {session.alias} ({session.base_url}). Its credentials are deleted here."]
+    if web_session == WEB_SESSION_ENDED:
+        lines.append("Ended its web session.")
+    elif web_session != NO_WEB_SESSION:
+        lines.append(f"[yellow]Its web session was {web_session}[/yellow]")
 
-    tail = f"\nCurrent instance is now [cyan]{remaining}[/cyan]." if remaining else ""
-    return head + tail
+    lines.append(f"[dim]{_token_lifetime(session)}[/dim]")
+    if remaining:
+        lines.append(f"Current instance is now [cyan]{remaining}[/cyan].")
+
+    return "\n".join(lines)
+
+
+def _token_lifetime(session: Session) -> str:
+    until = session.expires_text or "it expires"
+    if session.mode == "session":
+        return f"Its short-lived API token keeps working until {until}; the instance cannot cancel it sooner."
+    return f"Its API token keeps working until {until}. Deactivate it in Admin > Auth Tokens to stop it sooner."
 
 
 def _logout_all(ctx: Context) -> int:
     results = [
-        {"alias": session.alias, "base_url": session.base_url, "token_revoked": _revoke(ctx, session)}
+        {
+            "alias": session.alias,
+            "base_url": session.base_url,
+            "web_session": _end_web_session(ctx, session),
+            "token_valid_until": session.expires_text or None,
+        }
         for session in session_store.listed().values()
     ]
 
@@ -469,17 +487,18 @@ def _logout_all(ctx: Context) -> int:
     return 0
 
 
-def _revoke(ctx: Context, session: Session) -> bool:
-    if session.is_static:
-        return False
-
+def _end_web_session(ctx: Context, session: Session) -> str:
     try:
-        with build_client(ctx.config, session_store.load(session.alias)) as client:
-            client.web_get(LOGOFF_PATH, accept="text/html")
-    except OvError:
-        return False
+        stored = session_store.load(session.alias)
+        if not stored.cookies:
+            return NO_WEB_SESSION
 
-    return True
+        with build_client(ctx.config, stored) as client:
+            client.end_web_session()
+    except OvError as exc:
+        return f"not ended: {exc}"
+
+    return WEB_SESSION_ENDED
 
 
 def cmd_whoami(ctx: Context) -> int:

@@ -5,7 +5,7 @@ import pytest
 from helpers.recorder import Recorder
 from helpers.sessions import BASE_URL
 
-from ov.core.errors import ApiError, Forbidden, NotFound, SessionExpired, Unreachable
+from ov.core.errors import ApiError, Forbidden, NotFound, OvError, SessionExpired, Unreachable
 from ov.onevizion.client import Client, api_path
 from ov.onevizion.session import Session
 
@@ -59,6 +59,48 @@ def test_a_login_redirect_is_read_as_an_expired_session():
 
     with Client(session(), transport=httpx.MockTransport(handler)) as api, pytest.raises(SessionExpired):
         api.web_get("/api/docs/openapi/v3")
+
+
+def through_sign_in_to_the_identity_provider(request: httpx.Request) -> httpx.Response:
+    if request.url.host != httpx.URL(BASE_URL).host:
+        return httpx.Response(200, text="<html>Sign in to your account</html>", request=request)
+    if request.url.path == "/Login.do":
+        return httpx.Response(302, headers={"location": "https://login.example.test/sso"}, request=request)
+    return httpx.Response(302, headers={"location": f"{BASE_URL}/Login.do"}, request=request)
+
+
+def test_a_login_redirect_that_ends_at_the_identity_provider_is_still_an_expired_session():
+    transport = httpx.MockTransport(through_sign_in_to_the_identity_provider)
+    with Client(session(), transport=transport) as api, pytest.raises(SessionExpired):
+        api.web_get("/api/docs/openapi/v3")
+
+
+def test_an_api_call_sent_to_the_sign_in_page_fails_instead_of_returning_the_page():
+    transport = httpx.MockTransport(through_sign_in_to_the_identity_provider)
+    with Client(session("token"), transport=transport) as api, pytest.raises(NotFound, match="sign-in page"):
+        api.api("GET", "/v3/not_an_api_path")
+
+
+@pytest.mark.parametrize("path", ["C:/Program Files/Git/v3/users", "/C:/External/Apps/Git/v3/users", "D:\\v3"])
+def test_a_path_git_bash_turned_into_a_windows_folder_is_refused(path):
+    with pytest.raises(OvError, match="MSYS_NO_PATHCONV"):
+        api_path(path)
+
+
+@pytest.mark.parametrize(
+    ("location", "ended"),
+    [("https://acme.onevizion.test/Login.do?logout", True), ("https://acme.onevizion.test/Default.do", False)],
+)
+def test_ending_the_web_session_needs_the_signed_out_redirect(location, ended):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(302, headers={"location": location}, request=request)
+
+    with Client(session(), transport=httpx.MockTransport(handler)) as api:
+        if ended:
+            api.end_web_session()
+        else:
+            with pytest.raises(OvError, match="instead of signing the web session out"):
+                api.end_web_session()
 
 
 def test_a_rejected_token_is_reminted_once_and_the_call_retried():

@@ -145,8 +145,9 @@ it, and never writes it anywhere. Token requests only ever go to the host you na
 to the identity provider.
 
 What gets stored is a **web session token**: the CLI asks the app for one the same way
-the built-in widgets do, and it carries exactly your privileges. It dies with your web
-session, and `ov logout` revokes it on the server rather than just forgetting it.
+the built-in widgets do, and it carries exactly your privileges. On current OneVizion
+versions it lasts 30 minutes and the instance cannot cancel it early: `ov logout` ends
+the web session and deletes the token here, and the token stops working when it expires.
 
 Tokens are short-lived. The CLI re-mints one automatically from your session whenever the
 old one is close to expiry or the server rejects it, so you rarely see this. Once the web
@@ -166,7 +167,8 @@ to sign in again until it expires, even after the web session ends. It shows as 
 days", which is on by default.
 
 The token carries your privileges and the tenant you signed in to. OneVizion has no API to
-revoke it, so `ov logout` only forgets it locally. Deactivate it in Admin > Auth Tokens
+revoke it, so `ov logout` ends the web session and deletes the token here, but the token
+itself keeps working until it expires. Deactivate it in Admin > Auth Tokens
 (named `ov-cli <date>`) if you need it gone sooner. If your account may not create API
 tokens, sign-in stops with that message: sign in without `--remember` instead.
 
@@ -181,7 +183,7 @@ agent has the same "Stay signed in 30 days" button on each web-session instance.
 | How you get it           | `ov login` in the browser                    | `ov login --remember 30`, or `ov remember`         | `ov login --token`                       |
 | When you are asked again | When the instance ends the web session       | On its expiry date, never sooner                   | When it expires or is deactivated        |
 | Creates anything         | No                                           | One token per sign-in, in Admin > Auth Tokens      | No, you created it                       |
-| `ov logout`              | Revokes the session token                    | Forgets it here only                               | Forgets it here only                     |
+| `ov logout`              | Ends the web session; token lapses in 30 min | Ends the web session; token works until expiry     | Deletes it here; it works until expiry   |
 
 ov cannot keep a web session alive past the instance's own timeout. When a session ends or a
 token is rejected, ov records it, so `ov instances` and Settings say "ended" instead of
@@ -235,7 +237,7 @@ reported as such rather than as a bare "invalid choice".
 ov tenants               # tenants reachable on the current instance
 ov instances --check     # call each one to see whose token still works
 ov whoami qa             # detail for one instance
-ov logout acme           # revoke and forget one
+ov logout acme           # end the web session and forget one
 ov logout --all          # all of them
 ```
 
@@ -338,6 +340,11 @@ ov request POST /v3/trackor_types/CONTRACT/trackors -d @new.json
 
 `ov request` skips the schema entirely. Use it for endpoints the schema does not describe,
 such as the internal API, or when the schema cannot be read at all.
+
+In Git Bash on Windows, an argument that starts with `/` is turned into a folder path before
+ov sees it, so `/v3/users` arrives as `C:/Program Files/Git/v3/users`. ov stops with a message
+when that happens. Write the path without the leading slash (`ov request GET v3/users`), or
+set `MSYS_NO_PATHCONV=1`.
 
 ## Sending data
 

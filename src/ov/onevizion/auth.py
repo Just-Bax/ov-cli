@@ -96,8 +96,12 @@ def csrf_headers(http: httpx.Client) -> dict[str, str]:
     return {**AJAX_HEADERS, header: token}
 
 
+def went_to_sign_in(response: httpx.Response) -> bool:
+    return any(LOGIN_PATH.lower() in str(hop.url).lower() for hop in (*response.history, response))
+
+
 def _guard(response: httpx.Response) -> None:
-    if LOGIN_PATH.lower() in str(response.url).lower():
+    if went_to_sign_in(response):
         raise SessionExpired("redirected to the login page")
 
 

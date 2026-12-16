@@ -6,6 +6,8 @@ import pytest
 from helpers.cli import payload, run
 from helpers.sessions import BASE_URL
 
+DAY = 86400
+
 
 def test_no_arguments_prints_help(capsys):
     code, out = run(capsys)
@@ -236,8 +238,36 @@ def test_login_remember_swaps_the_session_token_for_a_long_api_token(capsys, ov_
 
     stored = session_store.load()
     assert stored.is_static and stored.cookies == {"JSESSIONID": "web"} and stored.bearer_token == "LONG:LIVED"
-    assert stored.expires_text == "2100-02-01T00:00:00"
-    assert stored.seconds_left() > 0
+    assert 29.9 * DAY < stored.seconds_left() <= 30 * DAY
+
+
+def test_remember_asks_for_a_day_more_than_it_counts_on_since_the_server_reads_its_own_time_zone(
+    capsys, ov_home, server, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    _browser_session(monkeypatch)
+    server.route("POST", "/api/v3/auth_token", 201, {"access_key": "LONG", "secret_key": "LIVED"})
+    assert payload(capsys, "login", BASE_URL, "--remember", "30", "--no-spec", "--json")[0] == 0
+
+    minted = next(r for r in server.requests if r.url.path == "/api/v3/auth_token")
+    asked = datetime.fromisoformat(minted.url.params["expiration_time"]).replace(tzinfo=UTC)
+    assert 30.9 * DAY < (asked - datetime.now(UTC)).total_seconds() <= 31 * DAY
+
+
+def test_login_stops_when_the_account_may_not_use_the_api(capsys, ov_home, server):
+    server.route("GET", "/api/authorize", 403, {"message": "No privilege WEB_SERVICES"})
+    code, data = payload(capsys, "login", BASE_URL, "--token", "K:S", "--no-spec", "--json")
+    assert code == 3
+    assert "Web Services" in data["error"]
+
+
+def test_logout_says_the_web_session_ended_and_how_long_the_token_still_works(capsys, logged_in, server):
+    server.route("GET", "/LogOff.do", 200, "<html>not a redirect</html>")
+    code, data = payload(capsys, "logout", "--json")
+    assert code == 0
+    assert data["web_session"].startswith("not ended") and data["token_valid_until"] == "2100-01-01T00:00:00"
+    assert "token_revoked" not in data
 
 
 def test_login_remember_explains_an_account_that_may_not_create_tokens(capsys, ov_home, server, monkeypatch):
@@ -258,7 +288,7 @@ def test_remember_turns_a_web_session_into_a_long_api_token_without_a_new_sign_i
     server.route("POST", "/api/v3/auth_token", 201, created)
     code, data = payload(capsys, "remember", "--days", "30", "--json")
     assert code == 0
-    assert data["mode"] == "remembered" and data["expires"] == "2100-02-01T00:00:00"
+    assert data["mode"] == "remembered" and data["expires"]
 
     stored = session_store.load()
     assert stored.mode == "remembered" and stored.bearer_token == "LONG:LIVED"

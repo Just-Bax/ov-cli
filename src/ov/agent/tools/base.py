@@ -38,6 +38,7 @@ _SECRET_ASSIGN = re.compile(
     r"""\s*[=:]\s*)(["']?)([^\s"',;]{4,})\2""",
     re.IGNORECASE,
 )
+_JWT = re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}")
 
 
 def brief(text: object) -> str:
@@ -155,6 +156,7 @@ def serial() -> int:
 
 def mask_secrets(text: str) -> str:
     masked = SECRET_JSON.sub(rf'\1"{SECRET_MASK}"', text)
+    masked = _JWT.sub(SECRET_MASK, masked)
     return _SECRET_ASSIGN.sub(rf"\1\2{SECRET_MASK}\2", masked)
 
 
