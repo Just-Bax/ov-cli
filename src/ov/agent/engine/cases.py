@@ -15,7 +15,7 @@ from ov.agent.instances.ovproc import find_instance, run_ov
 
 TRACKOR_HOST = "trackor.onevizion.com"
 FORM_PATH = "/form/ConfigAppForm.do?id="
-BLOB_PATH = "/../efiles/EFileGetBlobFromDb.do?id="
+FILE_PATH = "/v3/files/"
 CASE_FILE = "case.md"
 CASE_TYPE = "Cases"
 TITLE_FIELD = "C_TITLE"
@@ -118,7 +118,7 @@ class _Trackor:
                 self.alias,
                 "request",
                 "GET",
-                f"{BLOB_PATH}{blob_id}",
+                f"{FILE_PATH}{blob_id}",
                 "--out",
                 str(target),
             ],

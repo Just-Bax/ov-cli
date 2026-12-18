@@ -66,7 +66,7 @@ Test SQL cannot be cancelled: a query you give up on keeps running in Oracle and
 - ov_search operators: equal, not_equal, greater, less, is_null, is_not_null, within, and/or with parentheses; values and dates in double quotes, dates as "yyyy-MM-ddTHH:mm:ss".
 - Import, export and report runs: add `--wait` to the `api call` that starts one; it follows the run to the end and prints the final status (exit 1 if it failed). Use background for long ones.
 - Module runs and logs: `api list module`. Chats: `request GET /v3/chats -q trackor_id=<id>`, then `/v3/chats/<chat_id>/messages`.
-- Files: `request GET "/../efiles/EFileGetBlobFromDb.do?id=<blob_id>" --out <name>`, then run_read.
+- Files by blob_data_id (chat files, file fields): `request GET /v3/files/<blob_data_id> --out <name>`, then run_read.
 - Exit codes: 3 session expired (the user is asked to sign in; continue), 4 no such operation or record, 5 API error (missing field privileges show as HTTP 500), 6 missing privilege, 7 change blocked because the thread is Read-only.
 
 Files written with `--out`, `-d @file` or `--file` live in the run folder; open them with run_read. Session commands (login, logout, use, config, setup) are not available.
